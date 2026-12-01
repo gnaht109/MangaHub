@@ -23,6 +23,7 @@ import com.mangahub.backend.model.Manga;
 import com.mangahub.backend.model.Order;
 import com.mangahub.backend.model.OrderItem;
 import com.mangahub.backend.model.User;
+import com.mangahub.backend.repository.CartItemRepository;
 import com.mangahub.backend.repository.CartRepository;
 import com.mangahub.backend.repository.OrderRepository;
 import com.mangahub.backend.repository.UserRepository;
@@ -40,6 +41,7 @@ public class OrderService {
     OrderRepository orderRepository;
     UserRepository userRepository;
     CartRepository cartRepository;
+    CartItemRepository cartItemRepository;
     OrderMapper mapper;
 
     @Transactional 
@@ -80,47 +82,39 @@ public class OrderService {
         BigDecimal totalAmount = BigDecimal.ZERO;
 
         for(CartItem cartItem : cart.getItems()) {
-            Manga manga = cartItem.getManga();
             FlashSaleItem flashSaleItem = cartItem.getFlashSaleItem();
-            int qty = cartItem.getQuantity();
+            if(flashSaleItem == null) {
+                throw new AppException(ErrorCode.INVALID_INPUT);
+            }
 
+            Manga manga = flashSaleItem.getManga();
+            if (!manga.getId().equals(cartItem.getManga().getId())) {
+                throw new AppException(ErrorCode.INVALID_INPUT);
+            }
+
+            // check if item is still on sale
+            FlashSale flashSale = flashSaleItem.getFlashSale();
+            boolean isActive = flashSale.getStatus() != FlashSaleStatus.CANCELLED
+            && !LocalDate.now().isBefore(flashSale.getStartDate())
+            && !LocalDate.now().isAfter(flashSale.getEndDate());
+
+            if(!isActive) {
+                throw new AppException(ErrorCode.FLASH_SALE_ALREADY_ENDED);
+            }
+
+            int qty = cartItem.getQuantity();
+            int reservedByOthers = cartItemRepository.flashSaleStockReservedByOthers(flashSaleItem.getId(), now, cartItem.getId());
+            int maxStock = flashSaleItem.getStockQuantity();
+            int availableStock = maxStock - reservedByOthers;
+            
             // prevent oversale
-            // if(manga.getStockQuantity() < qty) {
-            //     throw new AppException(ErrorCode.OUT_OF_STOCK);
-            // }
+            if(qty > availableStock) {
+                throw new AppException(ErrorCode.FLASH_SALE_ITEM_OUT_OF_STOCK);
+            }
 
             // copy price snapshot at checkout time (so that future prices won't change past orders)
             BigDecimal originalPrice = manga.getBasePrice();
-            BigDecimal unitPrice;
-
-            // if item is on sale
-            if(flashSaleItem != null) {
-
-                // check if item is still on sale
-                FlashSale flashSale = flashSaleItem.getFlashSale();
-                boolean isActive = flashSale.getStatus() != FlashSaleStatus.CANCELLED
-                && !LocalDate.now().isBefore(flashSale.getStartDate())
-                && !LocalDate.now().isAfter(flashSale.getEndDate());
-
-                if(!isActive) {
-                    throw new AppException(ErrorCode.FLASH_SALE_ALREADY_ENDED);
-                }
-
-                // prevent oversale
-                // int remainingSale = flashSaleItem.getSaleQuantityLimit() - flashSaleItem.getQuantitySold();
-                // if(remainingSale < qty) {
-                //     throw new AppException(ErrorCode.FLASH_SALE_ITEM_OUT_OF_STOCK);
-                // }
-
-                BigDecimal discountedPrice = flashSaleItem.getDiscountedPrice();
-                unitPrice = discountedPrice;
-                
-                // // track how many sale items has been sold
-                // flashSaleItem.setQuantitySold(flashSaleItem.getQuantitySold() + qty);
-            } else {
-                // normal price
-                unitPrice = originalPrice;
-            }
+            BigDecimal unitPrice = flashSaleItem.getDiscountedPrice();
 
             // calculate subtotal for each item (then add to total)
             BigDecimal subtotal = unitPrice.multiply(BigDecimal.valueOf(qty));
@@ -132,7 +126,7 @@ public class OrderService {
                     .flashSaleItem(flashSaleItem)
                     .quantity(qty)
                     .originalPrice(originalPrice)
-                    // .unitPrice(unitPrice)
+                    .unitPrice(unitPrice)
                     .subtotal(subtotal)
                     .build();
 
@@ -163,19 +157,18 @@ public class OrderService {
             throw new AppException(ErrorCode.INVALID_INPUT);
         }
 
-
-
-
         for(OrderItem item : order.getItems()) {
-            Manga manga = item.getManga();
             FlashSaleItem flashSaleItem = item.getFlashSaleItem();
             int qty = item.getQuantity();
 
-            if(flashSaleItem != null) {
-                // flashSaleItem.setQuantitySold(flashSaleItem.getQuantitySold() + qty);
+            int availableStock = flashSaleItem.getStockQuantity();
+
+            // prevent oversale
+            if(qty > availableStock) {
+                throw new AppException(ErrorCode.FLASH_SALE_ITEM_OUT_OF_STOCK);
             }
 
-            // manga.setStockQuantity(manga.getStockQuantity() - qty);
+            flashSaleItem.setStockQuantity(availableStock - qty);
         }
         
         // set shipping address, set payment method -> confirm order
@@ -200,18 +193,6 @@ public class OrderService {
         // check if order is pending or confirmed
         if(order.getStatus() != OrderStatus.PENDING && order.getStatus() != OrderStatus.CONFIRMED) {
             throw new AppException(ErrorCode.ORDER_CANNOT_CANCEL);
-        }
-
-        // restore physical stock and decrement flash sale quantity sold
-        for(OrderItem item : order.getItems()) {
-            Manga manga = item.getManga();
-            // manga.setStockQuantity(manga.getStockQuantity() + item.getQuantity());
-
-            FlashSaleItem flashSaleItem = item.getFlashSaleItem();
-            if(flashSaleItem != null) {
-                // int restoreSold = Math.max(0, flashSaleItem.getQuantitySold() - item.getQuantity());
-                // flashSaleItem.setQuantitySold(restoreSold);
-            }
         }
 
         // set order status to CANCELLED

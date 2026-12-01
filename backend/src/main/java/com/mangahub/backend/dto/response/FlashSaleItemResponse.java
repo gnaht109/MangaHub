@@ -16,7 +16,10 @@ import lombok.experimental.FieldDefaults;
 public class FlashSaleItemResponse {
     Long id;
     Long mangaId;
+    String mangaTitle;
     Long flashSaleId;
+    BigDecimal originalPrice;
     BigDecimal discountedPrice;
-    Integer stockQuantity;        
+    Integer stockQuantity;
+    Integer availableStock;  
 }

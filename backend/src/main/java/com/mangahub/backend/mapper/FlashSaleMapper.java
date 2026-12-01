@@ -32,15 +32,37 @@ public interface FlashSaleMapper {
     FlashSaleItem toEntityFlashSaleItem(AddFlashSaleItemRequest request);
 
     @Mapping(target = "userId", source = "user.id")
+    @Mapping(target = "items", ignore = true)
     FlashSaleResponse toFlashSaleResponse(FlashSale flashSale);
 
-    List<FlashSaleResponse> toFlashSaleResponses(List<FlashSale> flashSales);
+    default FlashSaleResponse toFlashSaleResponse(FlashSale flashSale, Map<Long, Integer> reservedMap) {
+        FlashSaleResponse response = toFlashSaleResponse(flashSale);
+        if(flashSale.getItems() != null) {
+            response.setItems(toFlashSaleItemResponses(flashSale.getItems(), reservedMap));
+        }
+        return response;
+    }
+
+    default List<FlashSaleResponse> toFlashSaleResponses(List<FlashSale> flashSales, Map<Long, Integer> reservedMap) {
+        return flashSales.stream()
+                .map(flashSale -> toFlashSaleResponse(flashSale, reservedMap))
+                .toList();
+    }
 
     @Mapping(target = "mangaId", source = "flashSaleItem.manga.id")
+    @Mapping(target = "mangaTitle", source = "flashSaleItem.manga.title")
     @Mapping(target = "flashSaleId", source = "flashSaleItem.flashSale.id")
-    FlashSaleItemResponse toFlashSaleItemResponse(FlashSaleItem flashSaleItem);
+    @Mapping(target = "originalPrice", source = "flashSaleItem.manga.basePrice")
+    @Mapping(
+        target = "availableStock",
+        expression = "java(Math.max(0, flashSaleItem.getStockQuantity() - reservedStock))"
+    )    FlashSaleItemResponse toFlashSaleItemResponse(FlashSaleItem flashSaleItem, int reservedStock);
 
-    List<FlashSaleItemResponse> tFlashSaleItemResponses(List<FlashSaleItem> flashSaleItems);
+    default List<FlashSaleItemResponse> toFlashSaleItemResponses(List<FlashSaleItem> flashSaleItems, Map<Long, Integer> reservedMap) {
+        return flashSaleItems.stream()
+                .map(item -> toFlashSaleItemResponse(item, reservedMap.getOrDefault(item.getId(), 0)))
+                .toList();
+    }
 
 
     @AfterMapping 

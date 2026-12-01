@@ -13,7 +13,6 @@ import com.mangahub.backend.enums.FlashSaleStatus;
 import com.mangahub.backend.exception.ErrorCode;
 import com.mangahub.backend.repository.CartItemRepository;
 import com.mangahub.backend.repository.CartRepository;
-import com.mangahub.backend.repository.MangaRepository;
 import com.mangahub.backend.mapper.CartMapper;
 import com.mangahub.backend.exception.AppException;
 
@@ -27,7 +26,6 @@ import com.mangahub.backend.model.Cart;
 import com.mangahub.backend.model.CartItem;
 import com.mangahub.backend.model.FlashSale;
 import com.mangahub.backend.model.FlashSaleItem;
-import com.mangahub.backend.model.Manga;
 import com.mangahub.backend.repository.UserRepository;
 
 @Service
@@ -38,7 +36,6 @@ public class CartService {
     FlashSaleItemRepository flashSaleItemRepository;
     CartRepository cartRepository;
     CartItemRepository cartItemRepository;
-    MangaRepository mangaRepository;
     UserRepository userRepository;
     CartMapper cartMapper;
     EntityManager entityManager;
@@ -55,61 +52,53 @@ public class CartService {
 
     @Transactional 
     public CartResponse addItem(Long userId, AddCartItemRequest request){
-        Cart cart = findOrCreateCart(userId);
-        Manga manga = mangaRepository.findById(request.getMangaId())
-                .orElseThrow(() -> new AppException(ErrorCode.MANGA_NOT_FOUND));
+        if(request.getFlashSaleItemId() == null) {
+            throw new AppException(ErrorCode.FLASH_SALE_ITEM_NOT_FOUND);
+        }
         
-        FlashSaleItem flashSaleItem = null;
+        Cart cart = findOrCreateCart(userId);
+        FlashSaleItem flashSaleItem = flashSaleItemRepository.findById(request.getFlashSaleItemId())
+                .orElseThrow(() -> new AppException(ErrorCode.FLASH_SALE_NOT_FOUND));
+        
+        LocalDateTime now = LocalDateTime.now();
         Long flashSaleItemId = request.getFlashSaleItemId();
 
-        LocalDateTime now = LocalDateTime.now();
+        if (!flashSaleItem.getManga().getId().equals(request.getMangaId())) {
+            throw new AppException(ErrorCode.INVALID_INPUT);
+        }
 
         // removes expired cart items when a user clicks add to cart
         cart.getItems().removeIf(i -> i.getReservedUntil() != null && i.getReservedUntil().isBefore(now));
 
-        if(flashSaleItemId != null) {
-            flashSaleItem = flashSaleItemRepository.findById(flashSaleItemId)
-            .orElseThrow(() -> new AppException(ErrorCode.FLASH_SALE_NOT_FOUND));
-            
-            // makes sure the flash sale item is the same manga they're buying
-            if(!flashSaleItem.getManga().getId().equals(manga.getId())) {
-                throw new AppException(ErrorCode.INVALID_INPUT);
-            }
+        // check if item is still on sale
+        FlashSale flashSale = flashSaleItem.getFlashSale();
+        boolean isActive = flashSale.getStatus() != FlashSaleStatus.CANCELLED
+        && !LocalDate.now().isBefore(flashSale.getStartDate())
+        && !LocalDate.now().isAfter(flashSale.getEndDate());
 
-            // check if item is still on sale
-            FlashSale flashSale = flashSaleItem.getFlashSale();
-            boolean isActive = flashSale.getStatus() != FlashSaleStatus.CANCELLED
-            && !LocalDate.now().isBefore(flashSale.getStartDate())
-            && !LocalDate.now().isAfter(flashSale.getEndDate());
+        if(!isActive) {
+            throw new AppException(ErrorCode.FLASH_SALE_ALREADY_ENDED);
+        }
 
-            if (!isActive) {
-                throw new AppException(ErrorCode.FLASH_SALE_ALREADY_ENDED);
-            }            
+        int cartItemQuantity = cart.findItemByFlashSaleItemId(flashSaleItem.getId())
+                .map(CartItem::getQuantity)
+                .orElse(0);
 
-            // int reservedCount = cartItemRepository.countReservedFlashSaleStock(flashSaleItem.getId(), now);
-            // int maxStock = flashSaleItem.getSaleQuantityLimit();
-            // int quantitySold = flashSaleItem.getQuantitySold();
-            // int remainingStock = maxStock - quantitySold - reservedCount;
-
-            // PREVENT OVERSELLING
-            // if(request.getQuantity() > remainingStock) {
-            //     throw new AppException(ErrorCode.FLASH_SALE_ITEM_OUT_OF_STOCK);
-            // }
-
-            cart.addOrIncreaseItem(flashSaleItem.getManga(), flashSaleItem, request.getQuantity(), now.plusMinutes(RESERVATION_MINUTES));
-        } else{
-            // int reservedCount = cartItemRepository.countReservedRegularStock(manga.getId(), now);
-            // int currentStock = manga.getStockQuantity();
-            // int remainingStock = currentStock - reservedCount;
-
-            // // PREVENT OVERSELLING
-            // if(request.getQuantity() > remainingStock) {
-            //     throw new AppException(ErrorCode.FLASH_SALE_ITEM_OUT_OF_STOCK);
-            // }
-
-            cart.addOrIncreaseItem(manga, null, request.getQuantity(), now.plusMinutes(RESERVATION_MINUTES));
+        // Max 10 items per manga
+        if(cartItemQuantity + request.getQuantity() > Cart.MAX_QUANTITY_PER_ITEM) {
+            throw new AppException(ErrorCode.MAX_CART_QUANTITY_EXCEEDED);
         }
         
+        int reservedCount = cartItemRepository.countReservedFlashSaleStock(flashSaleItemId, now);
+        int maxStock = flashSaleItem.getStockQuantity();
+
+        int remainingStock = maxStock - reservedCount;
+
+        if(cartItemQuantity + request.getQuantity() > remainingStock) {
+            throw new AppException(ErrorCode.FLASH_SALE_ITEM_OUT_OF_STOCK);
+        }
+
+        cart.addOrIncreaseItem(flashSaleItem, request.getQuantity(), now.plusMinutes(RESERVATION_MINUTES));
         cart = cartRepository.saveAndFlush(cart);
         return cartMapper.toCartResponse(cart);
     }
@@ -138,29 +127,28 @@ public class CartService {
         
         }
         FlashSaleItem flashSaleItem = item.getFlashSaleItem();
-        int availableStock;
 
-        if(flashSaleItem != null) {
-
-            // count stocks being reserved by other carts
-            // int reservedByOthers = cartItemRepository.flashSaleStockReservedByOthers(flashSaleItem.getId(), now, item.getId());
-            // int maxStock = flashSaleItem.getSaleQuantityLimit();
-            // int quantitySold = flashSaleItem.getQuantitySold();
-            // availableStock = maxStock - quantitySold - reservedByOthers;
-        } else {
-            Manga manga = item.getManga();
-
-            // count flash sale stocks being reserved by other carts
-            // int reservedByOthers = cartItemRepository.stockReservedByOthers(manga.getId(), now, item.getId());
-            // int maxStock = manga.getStockQuantity();
-
-            // availableStock = maxStock - reservedByOthers;
+        if(quantity > Cart.MAX_QUANTITY_PER_ITEM) {
+            throw new AppException(ErrorCode.MAX_CART_QUANTITY_EXCEEDED);
         }
 
+        // check if item is still on sale
+        FlashSale flashSale = flashSaleItem.getFlashSale();
+        boolean isActive = flashSale.getStatus() != FlashSaleStatus.CANCELLED
+        && !LocalDate.now().isBefore(flashSale.getStartDate())
+        && !LocalDate.now().isAfter(flashSale.getEndDate());
 
-        // if(quantity > availableStock) {
-        //     throw new AppException(ErrorCode.OUT_OF_STOCK);
-        // }
+        if(!isActive) {
+            throw new AppException(ErrorCode.FLASH_SALE_ALREADY_ENDED);
+        }
+
+        int reservedByOthers = cartItemRepository.flashSaleStockReservedByOthers(flashSaleItem.getId(), now, cartItemId);
+        int maxStock = flashSaleItem.getStockQuantity();
+        int availableStock = maxStock - reservedByOthers;
+
+        if(quantity > availableStock) {
+            throw new AppException(ErrorCode.FLASH_SALE_ITEM_OUT_OF_STOCK);
+        }
 
         item.setQuantity(quantity);
 
@@ -177,9 +165,5 @@ public class CartService {
                     return cartRepository.save(newCart);
                 });
     }
-
-
-
-    
 
 }

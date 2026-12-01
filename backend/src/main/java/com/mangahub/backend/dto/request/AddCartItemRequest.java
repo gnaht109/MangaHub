@@ -11,12 +11,13 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor 
 @AllArgsConstructor 
 public class AddCartItemRequest {
-    @NotNull
+    @NotNull(message = "Manga ID is required")
     Long mangaId;
 
     @Min(1)
     @Max(10)
     int quantity;
 
+    @NotNull(message = "Flash sale item ID is required")
     Long flashSaleItemId;
 }

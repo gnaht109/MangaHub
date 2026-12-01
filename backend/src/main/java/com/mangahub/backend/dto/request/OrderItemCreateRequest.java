@@ -21,6 +21,7 @@ public class OrderItemCreateRequest {
     @NotNull(message = "Manga ID is required") 
     Long mangaId;
 
+    @NotNull(message = "Flash Sale Item ID is required")
     Long flashSaleItemId;
 
     @NotNull(message = "Quantity is required")

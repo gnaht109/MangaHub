@@ -1,9 +1,7 @@
 package com.mangahub.backend.dto.request;
 
 import java.time.LocalDate;
-import java.util.List;
 
-import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

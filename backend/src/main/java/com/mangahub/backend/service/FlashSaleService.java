@@ -1,5 +1,6 @@
 package com.mangahub.backend.service;
 
+import com.mangahub.backend.repository.CartItemRepository;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -26,10 +27,10 @@ import com.mangahub.backend.model.FlashSale;
 import com.mangahub.backend.model.FlashSaleItem;
 import com.mangahub.backend.model.Manga;
 import com.mangahub.backend.model.User;
-import com.mangahub.backend.repository.CartItemRepository;
 import com.mangahub.backend.repository.FlashSaleRepository;
 import com.mangahub.backend.repository.MangaRepository;
 import com.mangahub.backend.repository.UserRepository;
+import com.mangahub.backend.repository.CartItemRepository.ReservedFlashSaleCount;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -40,28 +41,30 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults (level = lombok.AccessLevel.PRIVATE, makeFinal = true)
 public class FlashSaleService {
     
+    private final CartItemRepository cartItemRepository;
     UserRepository userRepository;
     FlashSaleRepository flashSaleRepository;
     FlashSaleMapper mapper;
     MangaRepository mangaRepository;
-    CartItemRepository cartItemRepository;
+
 
     public List<FlashSaleResponse> getAll() {
 
         List<FlashSale> flashSales = flashSaleRepository.findAllByOrderByStartDateDesc();
-        return mapper.toFlashSaleResponses(flashSales);
+        return mapper.toFlashSaleResponses(flashSales, getReservedMap(flashSales));
     }
 
     public List<FlashSaleResponse> getActive() {
 
         List<FlashSale> activeFlashSales = flashSaleRepository.findActiveOn(LocalDate.now());
-        return mapper.toFlashSaleResponses(activeFlashSales);
+        return mapper.toFlashSaleResponses(activeFlashSales, getReservedMap(activeFlashSales));
     }
 
     public FlashSaleResponse getById(Long id) {
-        return flashSaleRepository.findById(id)
-        .map(mapper::toFlashSaleResponse)
-        .orElseThrow(() -> new AppException(ErrorCode.MANGA_NOT_FOUND));
+        FlashSale flashSale = flashSaleRepository.findById(id)
+        .orElseThrow(() -> new AppException(ErrorCode.FLASH_SALE_NOT_FOUND));
+
+        return mapper.toFlashSaleResponse(flashSale, getReservedMap(List.of(flashSale)));
     }
 
     @Transactional 
@@ -97,7 +100,7 @@ public class FlashSaleService {
         // save flashsale
         flashSaleRepository.save(flashSale);
 
-        FlashSaleResponse response = mapper.toFlashSaleResponse(flashSale);
+        FlashSaleResponse response = mapper.toFlashSaleResponse(flashSale, Map.of());
         response.setStatus(flashSale.getStatus());
         return response;
     }
@@ -115,7 +118,7 @@ public class FlashSaleService {
 
     
         flashSale.setStatus(FlashSaleStatus.CANCELLED);
-        return mapper.toFlashSaleResponse(flashSale);
+        return mapper.toFlashSaleResponse(flashSale, getReservedMap(List.of(flashSale)));
     }
 
     @Transactional 
@@ -152,7 +155,7 @@ public class FlashSaleService {
 
         FlashSale saved = flashSaleRepository.saveAndFlush(flashSale);
 
-        return mapper.toFlashSaleResponse(saved);
+        return mapper.toFlashSaleResponse(saved, getReservedMap(List.of(saved)));
     }
 
 
@@ -190,7 +193,7 @@ public class FlashSaleService {
         }
 
         FlashSale saved = flashSaleRepository.saveAndFlush(flashSale);
-        return mapper.toFlashSaleResponse(saved);
+        return mapper.toFlashSaleResponse(saved, getReservedMap(List.of(saved)));
     }
 
     @Transactional 
@@ -243,10 +246,9 @@ public class FlashSaleService {
             flashSale.getItems().add(flashSaleItem);
         }  
 
-        flashSaleRepository.save(flashSale);
+        FlashSale saved = flashSaleRepository.saveAndFlush(flashSale);
 
-        
-        return mapper.toFlashSaleResponse(flashSale);
+        return mapper.toFlashSaleResponse(saved, getReservedMap(List.of(saved)));
     }
 
     @Transactional 
@@ -267,7 +269,7 @@ public class FlashSaleService {
         flashSale.getItems().remove(item);
 
         FlashSale saved = flashSaleRepository.saveAndFlush(flashSale);
-        return mapper.toFlashSaleResponse(saved);
+        return mapper.toFlashSaleResponse(saved, getReservedMap(List.of(saved)));
     }
     // get user from SecurityContextHolder, use repository, not User entity
     private User getUser() {
@@ -332,5 +334,24 @@ public class FlashSaleService {
             // cascade = ALL saves the items with the sale
             flashSale.getItems().add(flashSaleItem);
         }
+    }
+
+    private Map<Long, Integer> getReservedMap(List<FlashSale> flashSales) {
+        List<Long> itemIds = flashSales.stream()
+                .filter(fs -> fs.getItems() != null)
+                .flatMap(fs -> fs.getItems().stream())
+                .map(flashSaleItems -> flashSaleItems.getId())
+                .toList();
+
+            // return empty list
+            if(itemIds.isEmpty()) {
+                return Map.of();
+            }
+        
+        return cartItemRepository.findReservedFlashSaleStockByIds(itemIds, LocalDateTime.now()).stream()
+            .collect(Collectors.toMap(
+                ReservedFlashSaleCount::getFlashSaleItemId,
+                ReservedFlashSaleCount::getCount 
+            ));
     }
 }

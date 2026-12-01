@@ -1,7 +1,6 @@
 package com.mangahub.backend.mapper;
 
 import java.util.List;
-import java.util.Map;
 
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -19,11 +18,8 @@ public interface MangaMapper {
     @Mapping(target = "id", ignore = true)
     Manga toEntityManga(MangaCreateRequest request);
 
-    MangaResponse toMangaResponse(Manga manga, int reservedStock);
+    MangaResponse toMangaResponse(Manga manga);
 
-    default List<MangaResponse> toMangaResponses(List<Manga> mangas, Map<Long, Integer> reservedMap) {
-        return mangas.stream()
-                .map(manga -> toMangaResponse(manga, reservedMap.getOrDefault(manga.getId(), 0)))
-                .toList();
-    }
+    List<MangaResponse> toMangaResponses(List<Manga> mangas);
+
 }

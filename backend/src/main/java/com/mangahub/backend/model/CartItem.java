@@ -43,8 +43,8 @@ public class CartItem {
     @JoinColumn(name = "manga_id", nullable = false)
     Manga manga;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "flash_sale_item_id")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "flash_sale_item_id", nullable = false)
     FlashSaleItem flashSaleItem;
 
     @Column(name = "quantity", nullable = false)
