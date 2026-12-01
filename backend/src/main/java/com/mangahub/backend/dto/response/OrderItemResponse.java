@@ -18,9 +18,7 @@ import lombok.AccessLevel;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class OrderItemResponse {
     Long id;
-    Long mangaId;
     String mangaTitle;
-    Long flashSaleItemId;
     Integer quantity;
     BigDecimal originalPrice;
     BigDecimal unitPrice;

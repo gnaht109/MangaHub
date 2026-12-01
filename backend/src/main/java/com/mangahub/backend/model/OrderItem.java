@@ -21,7 +21,7 @@ import lombok.AccessLevel;
 
 
 @Entity
-@Table(name = "order_item")
+@Table(name = "order_items")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -39,12 +39,15 @@ public class OrderItem {
     @JoinColumn(name = "order_id", nullable = false)
     Order order;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "manga_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "manga_id")
     Manga manga;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "flash_sale_item_id", nullable = false)
+    @Column(name = "manga_title", nullable = false)
+    String mangaTitle;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "flash_sale_item_id")
     FlashSaleItem flashSaleItem;
 
     @Column(nullable = false)

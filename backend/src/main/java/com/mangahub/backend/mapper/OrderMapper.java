@@ -18,8 +18,6 @@ public interface OrderMapper {
 
     List<OrderResponse> toOrderResponses(List<Order> orders);
 
-    @Mapping(target = "mangaId", source = "manga.id")
-    @Mapping(target = "mangaTitle", source = "manga.title")
-    @Mapping(target = "flashSaleItemId", source = "flashSaleItem.id")
+    @Mapping(target = "mangaTitle", source = "mangaTitle")
     OrderItemResponse tOrderItemResponse(OrderItem orderItem);
 }
