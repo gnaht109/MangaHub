@@ -3,10 +3,7 @@ package com.mangahub.backend.service;
 import com.mangahub.backend.repository.CartItemRepository;
 import com.mangahub.backend.repository.FlashSaleItemRepository;
 
-import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
@@ -17,7 +14,6 @@ import com.mangahub.backend.exception.ErrorCode;
 import com.mangahub.backend.mapper.MangaMapper;
 import com.mangahub.backend.model.Manga;
 import com.mangahub.backend.repository.MangaRepository;
-import com.mangahub.backend.repository.CartItemRepository.ReservedCount;
 
 import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
@@ -45,7 +41,7 @@ public class MangaService {
 
         Manga savedManga = mangaRepository.save(manga);
 
-        return mangaMapper.toMangaResponse(savedManga, 0);
+        return mangaMapper.toMangaResponse(savedManga);
     }
 
     @Transactional 
@@ -62,14 +58,7 @@ public class MangaService {
 
     public List<MangaResponse> getAll(){
 
-            Map<Long, Integer> reservedMap = cartItemRepository.findAllReservedRegularStock(LocalDateTime.now())
-            .stream()
-            .collect(Collectors.toMap(
-                rc -> rc.getMangaId(),
-                rc -> rc.getCount()
-            ));
-
-        return mangaMapper.toMangaResponses(mangaRepository.findAll(), reservedMap);
+        return mangaMapper.toMangaResponses(mangaRepository.findAll());
 
     }
 
@@ -77,8 +66,7 @@ public class MangaService {
         Manga manga = mangaRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.MANGA_NOT_FOUND));
 
-        int reserved = cartItemRepository.countReservedRegularStock(manga.getId(), LocalDateTime.now());
-        return mangaMapper.toMangaResponse(manga, reserved);
+        return mangaMapper.toMangaResponse(manga);
     }
 
 }

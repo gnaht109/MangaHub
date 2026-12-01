@@ -28,7 +28,7 @@ public interface CartMapper {
         cartResponse.setSubTotal(subTotal);
     }
 
-    @Mapping(target = "mangaId", source = "manga.id")
+    @Mapping(target = "mangaId", source = "flashSaleItem.manga.id")
     @Mapping(target = "flashSaleItemId", source = "flashSaleItem.id")
     @Mapping(target = "title", source = "manga.title")
     @Mapping(target = "unitPrice", ignore = true)

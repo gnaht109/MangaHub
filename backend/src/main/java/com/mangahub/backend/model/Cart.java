@@ -56,8 +56,8 @@ public class Cart {
 
 
     // ------------------Helper methods------------------//
-        public void addOrIncreaseItem(Manga manga, FlashSaleItem flashSaleItem, int quantity, LocalDateTime reservedUntil) {
-        findItem(manga.getId(), flashSaleItem).ifPresentOrElse(
+        public void addOrIncreaseItem(FlashSaleItem flashSaleItem, int quantity, LocalDateTime reservedUntil) {
+        findItemByFlashSaleItemId(flashSaleItem.getId()).ifPresentOrElse(
             existing -> {
                 int newQuantity = existing.getQuantity() + quantity;
                 if(newQuantity > MAX_QUANTITY_PER_ITEM) {
@@ -72,7 +72,7 @@ public class Cart {
                 }
                 CartItem item = new CartItem();
                 item.setCart(this);
-                item.setManga(manga);
+                item.setManga(flashSaleItem.getManga());
                 item.setFlashSaleItem(flashSaleItem);
                 item.setQuantity(quantity);
                 item.setReservedUntil(reservedUntil);
@@ -80,16 +80,11 @@ public class Cart {
             });
     }
 
-    public Optional<CartItem> findItem(Long mangaId, FlashSaleItem flashSaleItem) {
-        Long targetFlashItemId = (flashSaleItem == null) ? null : flashSaleItem.getId();
-        
+    public Optional<CartItem> findItemByFlashSaleItemId(Long flashSaleItemId) {
         return items.stream()
-            .filter(i -> i.getManga().getId().equals(mangaId))
-            .filter(i -> {
-                Long cartFlashItemId = (i.getFlashSaleItem() == null) ? null : i.getFlashSaleItem().getId();
-                return Objects.equals(cartFlashItemId, targetFlashItemId);
-            })
-            .findFirst();
+                .filter(i -> i.getFlashSaleItem() != null
+                        && Objects.equals(i.getFlashSaleItem().getId(), flashSaleItemId))
+                .findFirst();
     }
 
     public Optional<CartItem> findItemById(Long cartItemId) {        

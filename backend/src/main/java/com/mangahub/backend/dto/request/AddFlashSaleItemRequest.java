@@ -17,7 +17,7 @@ import lombok.experimental.FieldDefaults;
 @AllArgsConstructor 
 @Builder 
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class FlashSaleItemCreateRequest {
+public class AddFlashSaleItemRequest {
     
     @NotNull(message = "Manga id is required")
     Long mangaId;
@@ -27,7 +27,7 @@ public class FlashSaleItemCreateRequest {
     @Digits(integer = 8, fraction = 2, message = "Discounted price must have at most 2 decimal places")
     BigDecimal discountedPrice;
     
-    @NotNull(message = "Sale quantity limit is required")
-    @Min(value = 1, message = "Sale quantity limit must be at least 1")
-    Integer saleQuantityLimit;
+    @NotNull(message = "Stock quantity is required")
+    @Min(value = 1, message = "Stock quantity must be at least 1")
+    Integer stockQuantity;
 }
