@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import { useCart } from '../cart/CartContext.jsx'
 import { getManga } from '../lib/manga.js'
 import { listFlashSales } from '../lib/flashSale.js'
-import { activePrices } from '../lib/sales.js'
+import { activePrices, joinSales } from '../lib/sales.js'
 import { formatPrice } from '../lib/format.js'
 import { cx } from '../lib/cx.js'
 import Obi from '../components/Obi.jsx'
@@ -19,7 +19,9 @@ export default function MangaDetail() {
   const navigate = useNavigate()
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState({ status: 'loading', manga: null, error: null })
-  const [sales, setSales] = useState([])
+  const [sales, setSales] = useState(null) // null = still loading or failed
+  const [salesFailed, setSalesFailed] = useState(false)
+  const [salesAttempt, setSalesAttempt] = useState(0)
   const [cartNote, setCartNote] = useState(null) // null | { ok: true } | { error: message }
 
   useEffect(() => {
@@ -34,15 +36,15 @@ export default function MangaDetail() {
 
   useEffect(() => {
     let active = true
-    setSales([]) // never show the previous volume's price
-    // Sales are decoration: on failure, the base price renders and no error is shown.
-    listFlashSales().then((list) => active && setSales(list ?? [])).catch(() => {})
+    setSales(null) // never show the previous volume's price
+    setSalesFailed(false)
+    // Only sale items are buyable, so a failed load must not read as "Not on sale yet".
+    listFlashSales().then((list) => active && setSales(list ?? [])).catch(() => active && setSalesFailed(true))
     return () => { active = false }
-  }, [id])
+  }, [id, salesAttempt])
 
-  async function addToCart() {
+  async function addToCart(flashSaleItemId) {
     if (!user) return navigate(`/login?next=${encodeURIComponent(`/manga/${id}`)}`)
-    const flashSaleItemId = activePrices(sales).get(String(state.manga.id))?.flashSaleItemId
     const { ok, error } = await add(id, 1, flashSaleItemId)
     if (ok) setCartNote({ ok: true })
     else if (error) setCartNote({ error: error.message })
@@ -76,9 +78,9 @@ export default function MangaDetail() {
   }
 
   const { manga } = state
-  const sale = activePrices(sales).get(String(manga.id))
-  const stock = sale ? sale.availableStock : manga.availableStock
-  const out = stock === 0
+  const sale = activePrices(sales ?? []).get(String(manga.id))
+  // A live sale lists this volume, but activePrices skipped it: every item is sold out.
+  const out = !sale && joinSales(sales ?? [], [manga]).some((s) => s.status === 'ACTIVE' && s.items.length > 0)
   return (
     <article className={cx('page', styles.layout)}>
       <div className={styles.jacket}>
@@ -108,10 +110,14 @@ export default function MangaDetail() {
           {manga.description || 'No description yet.'}
         </p>
         <div className={styles.actions}>
-          <Button onClick={addToCart} disabled={pending || out}>{out ? 'Out of stock' : 'Add to cart'}</Button>
+          {(sale || out) && <Button onClick={() => addToCart(sale.flashSaleItemId)} disabled={pending || out}>{out ? 'Out of stock' : 'Add to cart'}</Button>}
           <Button to="/" variant="secondary">Back to catalog</Button>
         </div>
-        {stock > 0 && stock <= 5 && <p className={styles.stock}>Only {stock} left</p>}
+        {sales && !sale && !out && <p className={styles.stock}>Not on sale yet</p>}
+        {salesFailed && (
+          <Notice tone="error" title="Couldn't load sale prices" action={<Button variant="secondary" onClick={() => setSalesAttempt((n) => n + 1)}>Try again</Button>} />
+        )}
+        {sale?.availableStock <= 5 && <p className={styles.stock}>Only {sale.availableStock} left</p>}
         {cartNote?.ok && (
           <Notice title="Added to your cart." action={<Button to="/cart" variant="quiet">View cart</Button>} />
         )}

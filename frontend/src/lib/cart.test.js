@@ -12,11 +12,6 @@ describe('cart endpoints', () => {
     expect(request).toHaveBeenCalledWith('/api/cart')
   })
 
-  it('posts an item', async () => {
-    await addCartItem(7, 2)
-    expect(request).toHaveBeenCalledWith('/api/cart/items', { method: 'POST', body: { mangaId: 7, quantity: 2 } })
-  })
-
   it('posts a flash-sale item with its sale item id', async () => {
     await addCartItem(7, 2, 11)
     expect(request).toHaveBeenCalledWith('/api/cart/items', { method: 'POST', body: { mangaId: 7, quantity: 2, flashSaleItemId: 11 } })

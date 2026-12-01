@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { joinSales, activePrices, saleDaysLabel, formatDateRange } from './sales.js'
 
-const item = (o) => ({ id: 1, mangaId: 1, flashSaleId: 1, discountedPrice: 10000, saleQuantityLimit: 5, quantitySold: 0, availableStock: 5, ...o })
+const item = (o) => ({ id: 1, mangaId: 1, flashSaleId: 1, discountedPrice: 10000, stockQuantity: 5, availableStock: 5, ...o })
 const sale = (o) => ({ id: 1, name: 'S', startDate: '2026-11-01', endDate: '2026-11-07', status: 'ACTIVE', items: [], ...o })
 const manga = [{ id: 1, title: 'A' }, { id: 2, title: 'B' }]
 
@@ -22,8 +22,8 @@ describe('joinSales', () => {
     expect(input.map((s) => s.id)).toEqual([1, 2, 3, 4])
   })
 
-  it('marks sold out when availableStock is 0 even if limit - sold is positive', () => {
-    const [s] = joinSales([sale({ items: [item({ saleQuantityLimit: 5, quantitySold: 0, availableStock: 0 })] })], manga)
+  it('marks sold out when availableStock is 0 even if stockQuantity is positive', () => {
+    const [s] = joinSales([sale({ items: [item({ stockQuantity: 5, availableStock: 0 })] })], manga)
     expect(s.items[0]).toMatchObject({ remaining: 0, soldOut: true })
   })
 
@@ -33,7 +33,7 @@ describe('joinSales', () => {
   })
 
   it('uses availableStock as remaining, matching manga by String(mangaId)', () => {
-    const [s] = joinSales([sale({ items: [item({ mangaId: 2, quantitySold: 0, availableStock: 3 })] })], manga)
+    const [s] = joinSales([sale({ items: [item({ mangaId: 2, availableStock: 3 })] })], manga)
     expect(s.items[0]).toMatchObject({ remaining: 3, soldOut: false, manga: { id: 2 } })
   })
 
@@ -57,8 +57,8 @@ describe('activePrices', () => {
     expect(map.has('2')).toBe(false)
   })
 
-  it('skips items with availableStock 0 even if limit - sold is positive', () => {
-    const map = activePrices([sale({ items: [item({ saleQuantityLimit: 5, quantitySold: 0, availableStock: 0 })] })])
+  it('skips items with availableStock 0 even if stockQuantity is positive', () => {
+    const map = activePrices([sale({ items: [item({ stockQuantity: 5, availableStock: 0 })] })])
     expect(map.has('1')).toBe(false)
   })
 

@@ -16,7 +16,7 @@ export default function VolumeCard({ manga, sale }) {
             <span className={styles.price}>{formatPrice(sale.discountedPrice)}</span>
             <span className={styles.micro}>
               Flash sale
-              <s><span className={styles.hidden}>Regular price </span>{formatPrice(manga.basePrice)}</s>
+              <s><span className="visually-hidden">Regular price </span>{formatPrice(manga.basePrice)}</s>
             </span>
           </Obi>
         ) : (

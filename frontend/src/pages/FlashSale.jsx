@@ -31,7 +31,7 @@ function SaleItem({ item, upcoming }) {
               <>
                 <span className={sale.price}>{formatPrice(item.discountedPrice)}</span>
                 <span className={sale.micro}>
-                  <s><span className={sale.hidden}>Regular price </span>{formatPrice(manga.basePrice)}</s>
+                  <s><span className="visually-hidden">Regular price </span>{formatPrice(manga.basePrice)}</s>
                   <span>{item.remaining} left</span>
                 </span>
               </>

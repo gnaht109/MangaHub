@@ -9,7 +9,6 @@ export function AuthProvider({ children }) {
   useEffect(() => onSessionChange(() => setSessionState(getSession())), [])
 
   const value = useMemo(() => ({
-    session,
     user: session?.user ?? null,
     isAdmin: session?.user?.role === 'ADMIN',
     signIn: (authResponse) => setSession(authResponse),

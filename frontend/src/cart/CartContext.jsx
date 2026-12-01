@@ -28,7 +28,7 @@ export function CartProvider({ children }) {
     let active = true
     load(userId, () => active)
     return () => { active = false }
-  }, [userId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [userId])
 
   async function mutate(call) {
     if (busy.current) return { ok: false, error: null }

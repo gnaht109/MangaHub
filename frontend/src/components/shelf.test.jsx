@@ -19,6 +19,7 @@ describe('Shelf', () => {
     render(<MemoryRouter><Shelf items={sampleManga} salePrices={new Map([['m1', { discountedPrice: 15000, flashSaleId: 1 }]])} /></MemoryRouter>)
     expect(screen.getByText('15.000 ₫')).toBeTruthy()
     expect(screen.getByText(/25\.000/).tagName).toBe('S')
+    expect(screen.getByText('Regular price', { exact: false }).className).toContain('visually-hidden')
     expect(screen.getAllByText('Printed volume')).toHaveLength(2)
   })
 

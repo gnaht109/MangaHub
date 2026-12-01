@@ -10,7 +10,7 @@ vi.mock('../lib/flashSale.js', () => ({ listFlashSales: vi.fn() }))
 vi.mock('../lib/manga.js', () => ({ listManga: vi.fn(), getManga: vi.fn(), createManga: vi.fn() }))
 vi.mock('../lib/cart.js', () => ({ getCart: vi.fn(async () => ({ id: 1, items: [], subTotal: 0 })), addCartItem: vi.fn(), removeCartItem: vi.fn() }))
 
-const item = (mangaId, discountedPrice, availableStock, id = mangaId) => ({ id, flashSaleId: 1, mangaId, discountedPrice, saleQuantityLimit: 10, quantitySold: 0, availableStock })
+const item = (mangaId, discountedPrice, availableStock, id = mangaId) => ({ id, flashSaleId: 1, mangaId, discountedPrice, stockQuantity: 10, availableStock })
 const sale = (over) => ({ id: 1, name: 'Autumn drop', status: 'ACTIVE', startDate: '2026-10-30', endDate: '2026-11-03', items: [], ...over })
 
 beforeEach(() => {
@@ -31,6 +31,7 @@ describe('Flash Sale page', () => {
     expect(link.getAttribute('href')).toBe('/manga/m1')
     expect(within(link).getByText(/15\.000/)).toBeTruthy()
     expect(within(link).getByText(/25\.000/).tagName).toBe('S')
+    expect(within(link).getByText('Regular price', { exact: false }).className).toContain('visually-hidden')
     expect(within(link).getByText('6 left')).toBeTruthy()
     const gone = screen.getByRole('link', { name: /Naruto/ })
     expect(within(gone).getByText('Sold out')).toBeTruthy()

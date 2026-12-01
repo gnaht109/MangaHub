@@ -7,7 +7,7 @@ import { ApiError } from '../lib/api.js'
 import { listManga } from '../lib/manga.js'
 import { listFlashSales } from '../lib/flashSale.js'
 
-const item = (mangaId, discountedPrice, availableStock = 10) => ({ id: mangaId, flashSaleId: 1, mangaId, discountedPrice, saleQuantityLimit: 10, quantitySold: 0, availableStock })
+const item = (mangaId, discountedPrice, availableStock = 10) => ({ id: mangaId, flashSaleId: 1, mangaId, discountedPrice, stockQuantity: 10, availableStock })
 const sale = (over) => ({ id: 1, name: 'Autumn drop', status: 'ACTIVE', startDate: '2026-10-30', endDate: '2026-11-03', items: [], ...over })
 
 vi.mock('../lib/flashSale.js', () => ({ listFlashSales: vi.fn(async () => []) }))
