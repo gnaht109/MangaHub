@@ -46,6 +46,8 @@ export default function MangaDetail() {
   async function addToCart(flashSaleItemId) {
     if (!user) return navigate(`/login?next=${encodeURIComponent(`/manga/${id}`)}`)
     const { ok, error } = await add(id, 1, flashSaleItemId)
+    // The add reserved (or failed to reserve) stock, so re-read it; keep the old list on screen meanwhile.
+    listFlashSales().then((list) => { setSales(list ?? []); setSalesFailed(false) }).catch(() => setSalesFailed(true))
     if (ok) setCartNote({ ok: true })
     else if (error) setCartNote({ error: error.message })
   }

@@ -53,6 +53,7 @@ describe('MangaDetail', () => {
     renderApp('/manga/m1')
     await userEvent.click(await screen.findByRole('button', { name: 'Add to cart' }))
     expect(screen.getByTestId('location').textContent).toBe('/login?next=%2Fmanga%2Fm1')
+    expect(listFlashSales).toHaveBeenCalledTimes(1)
   })
 
   it('adds the live sale item to the cart for signed-in users', async () => {
@@ -66,6 +67,79 @@ describe('MangaDetail', () => {
     expect(addCartItem).toHaveBeenCalledWith('m1', 1, 11)
     expect(await screen.findByText('Added to your cart.')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'View cart' }).getAttribute('href')).toBe('/cart')
+  })
+
+  it('refreshes the sale stock after a successful add', async () => {
+    signInAs(customer)
+    getManga.mockResolvedValue(sampleManga[0])
+    listFlashSales.mockResolvedValueOnce([liveSale(11, 19000, 3)]).mockResolvedValueOnce([liveSale(11, 19000, 2)])
+    addCartItem.mockResolvedValue({ id: 1, items: [], subTotal: 0 })
+    renderApp('/manga/m1')
+    await userEvent.click(await screen.findByRole('button', { name: 'Add to cart' }))
+    expect(await screen.findByText('Only 2 left')).toBeTruthy()
+    expect(screen.queryByText('Only 3 left')).toBeNull()
+  })
+
+  it('shows Out of stock once the add took the last copy', async () => {
+    signInAs(customer)
+    getManga.mockResolvedValue(sampleManga[0])
+    listFlashSales.mockResolvedValueOnce([liveSale(11, 19000, 1)]).mockResolvedValueOnce([liveSale(11, 19000, 0)])
+    addCartItem.mockResolvedValue({ id: 1, items: [], subTotal: 0 })
+    renderApp('/manga/m1')
+    await userEvent.click(await screen.findByRole('button', { name: 'Add to cart' }))
+    expect((await screen.findByRole('button', { name: 'Out of stock' })).disabled).toBe(true)
+    expect(screen.getByText('Added to your cart.')).toBeTruthy()
+  })
+
+  it('refreshes the sale stock after a rejected add too', async () => {
+    signInAs(customer)
+    getManga.mockResolvedValue(sampleManga[0])
+    listFlashSales.mockResolvedValueOnce([liveSale(11, 19000, 1)]).mockResolvedValueOnce([liveSale(11, 19000, 0)])
+    addCartItem.mockRejectedValue(new ApiError(409, 'This flash sale item is out of stock.', 409))
+    renderApp('/manga/m1')
+    await userEvent.click(await screen.findByRole('button', { name: 'Add to cart' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('This flash sale item is out of stock.')
+    expect((await screen.findByRole('button', { name: 'Out of stock' })).disabled).toBe(true)
+  })
+
+  it('keeps the price, stock line and button on screen while the refresh is in flight', async () => {
+    signInAs(customer)
+    getManga.mockResolvedValue(sampleManga[0])
+    listFlashSales.mockResolvedValueOnce([liveSale(11, 19000, 3)]).mockReturnValueOnce(new Promise(() => {}))
+    addCartItem.mockResolvedValue({ id: 1, items: [], subTotal: 0 })
+    renderApp('/manga/m1')
+    await userEvent.click(await screen.findByRole('button', { name: 'Add to cart' }))
+    await screen.findByText('Added to your cart.')
+    expect(screen.getByText('Only 3 left')).toBeTruthy()
+    expect(screen.getByText('19.000 ₫')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add to cart' })).toBeTruthy()
+  })
+
+  it('says sale prices failed to load when the refresh after an add fails', async () => {
+    signInAs(customer)
+    getManga.mockResolvedValue(sampleManga[0])
+    listFlashSales.mockResolvedValueOnce([liveSale(11, 19000, 3)]).mockRejectedValueOnce(new Error('down'))
+    addCartItem.mockResolvedValue({ id: 1, items: [], subTotal: 0 })
+    renderApp('/manga/m1')
+    await userEvent.click(await screen.findByRole('button', { name: 'Add to cart' }))
+    expect((await screen.findByRole('alert')).textContent).toContain("Couldn't load sale prices")
+    expect(screen.getByText('Added to your cart.')).toBeTruthy()
+  })
+
+  it('clears the sale-price error once a later refresh succeeds', async () => {
+    signInAs(customer)
+    getManga.mockResolvedValue(sampleManga[0])
+    listFlashSales
+      .mockResolvedValueOnce([liveSale(11, 19000, 3)])
+      .mockRejectedValueOnce(new Error('down'))
+      .mockResolvedValueOnce([liveSale(11, 19000, 1)])
+    addCartItem.mockResolvedValue({ id: 1, items: [], subTotal: 0 })
+    renderApp('/manga/m1')
+    await userEvent.click(await screen.findByRole('button', { name: 'Add to cart' }))
+    await screen.findByText("Couldn't load sale prices")
+    await userEvent.click(screen.getByRole('button', { name: 'Add to cart' }))
+    expect(await screen.findByText('Only 1 left')).toBeTruthy()
+    expect(screen.queryByText("Couldn't load sale prices")).toBeNull()
   })
 
   it('disables Add to cart while the add is pending', async () => {
