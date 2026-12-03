@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { renderApp } from '../test/render.jsx'
-import { signInAs, customer } from '../test/fixtures.js'
-import { ApiError } from '../lib/api.js'
-import { getCart, removeCartItem, setCartItemQuantity } from '../lib/cart.js'
+import { renderApp } from '../support/render.jsx'
+import { signInAs, customer } from '../support/fixtures.js'
+import { ApiError } from '../../src/lib/api.js'
+import { getCart, removeCartItem, setCartItemQuantity } from '../../src/lib/cart.js'
 
-vi.mock('../lib/cart.js', () => ({ getCart: vi.fn(), addCartItem: vi.fn(), removeCartItem: vi.fn(), setCartItemQuantity: vi.fn() }))
+vi.mock('../../src/lib/cart.js', () => ({ getCart: vi.fn(), addCartItem: vi.fn(), removeCartItem: vi.fn(), setCartItemQuantity: vi.fn() }))
 
 const item = (mangaId, title, quantity, unitPrice) => ({ id: `c-${mangaId}`, mangaId, title, quantity, unitPrice, lineTotal: quantity * unitPrice })
 const full = {

@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { request } from './api.js'
-import { getCart, addCartItem, removeCartItem, setCartItemQuantity } from './cart.js'
+import { request } from '../../src/lib/api.js'
+import { getCart, addCartItem, removeCartItem, setCartItemQuantity } from '../../src/lib/cart.js'
 
-vi.mock('./api.js', () => ({ request: vi.fn() }))
+vi.mock('../../src/lib/api.js', () => ({ request: vi.fn() }))
 
 describe('cart endpoints', () => {
   beforeEach(() => request.mockResolvedValue({}))

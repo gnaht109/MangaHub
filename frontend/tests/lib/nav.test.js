@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { safeNext } from './nav.js'
+import { safeNext } from '../../src/lib/nav.js'
 
 describe('safeNext', () => {
   it('keeps same-origin paths', () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { joinSales, activePrices, saleDaysLabel, formatDateRange } from './sales.js'
+import { joinSales, activePrices, saleDaysLabel, formatDateRange } from '../../src/lib/sales.js'
 
 const item = (o) => ({ id: 1, mangaId: 1, flashSaleId: 1, discountedPrice: 10000, stockQuantity: 5, availableStock: 5, ...o })
 const sale = (o) => ({ id: 1, name: 'S', startDate: '2026-11-01', endDate: '2026-11-07', status: 'ACTIVE', items: [], ...o })

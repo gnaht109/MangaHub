@@ -1,9 +1,9 @@
 import { render } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router'
-import { AuthProvider } from '../auth/AuthContext.jsx'
-import { CartProvider } from '../cart/CartContext.jsx'
-import ErrorBoundary from '../components/ErrorBoundary.jsx'
-import AppRoutes from '../routes.jsx'
+import { AuthProvider } from '../../src/auth/AuthContext.jsx'
+import { CartProvider } from '../../src/cart/CartContext.jsx'
+import ErrorBoundary from '../../src/components/ErrorBoundary.jsx'
+import AppRoutes from '../../src/routes.jsx'
 
 function LocationProbe() {
   const { pathname, search } = useLocation()

@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { renderApp } from '../test/render.jsx'
-import { signInAs, customer } from '../test/fixtures.js'
+import { renderApp } from '../support/render.jsx'
+import { signInAs, customer } from '../support/fixtures.js'
 
 // Real pages, real lib/* and request(); only fetch is stubbed. Bodies are copied from the
 // live backend on 2026-12-01, so a wrong path or field name fails here even when the
@@ -116,7 +116,10 @@ describe('MangaDetail against the backend contract', () => {
 })
 
 describe('Catalog and Flash Sale against the backend contract', () => {
+  beforeEach(() => signInAs(customer))
+
   const shelf = () => ({
+    'GET /api/cart': { body: ok(EMPTY_CART) },
     'GET /api/manga': { body: ok([MANGA_1, MANGA_2]) },
     'GET /api/flash-sale': { body: ok([saleWith([saleItem({ availableStock: 4 })])]) },
   })

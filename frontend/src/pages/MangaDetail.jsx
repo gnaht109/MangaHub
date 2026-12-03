@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
-import { useAuth } from '../auth/AuthContext.jsx'
+import { useParams } from 'react-router'
 import { useCart } from '../cart/CartContext.jsx'
 import { getManga } from '../lib/manga.js'
 import { listFlashSales } from '../lib/flashSale.js'
@@ -14,9 +13,7 @@ import styles from './MangaDetail.module.css'
 
 export default function MangaDetail() {
   const { id } = useParams()
-  const { user } = useAuth()
   const { add, pending } = useCart()
-  const navigate = useNavigate()
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState({ status: 'loading', manga: null, error: null })
   const [sales, setSales] = useState(null) // null = still loading or failed
@@ -44,7 +41,6 @@ export default function MangaDetail() {
   }, [id, salesAttempt])
 
   async function addToCart(flashSaleItemId) {
-    if (!user) return navigate(`/login?next=${encodeURIComponent(`/manga/${id}`)}`)
     const { ok, error } = await add(id, 1, flashSaleItemId)
     // The add reserved (or failed to reserve) stock, so re-read it; keep the old list on screen meanwhile.
     listFlashSales().then((list) => { setSales(list ?? []); setSalesFailed(false) }).catch(() => setSalesFailed(true))

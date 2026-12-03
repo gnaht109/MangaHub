@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { normalizeText, filterManga } from './search.js'
-import { sampleManga } from '../test/fixtures.js'
+import { normalizeText, filterManga } from '../../src/lib/search.js'
+import { sampleManga } from '../support/fixtures.js'
 
 describe('search', () => {
   it('strips Vietnamese diacritics and đ', () => {

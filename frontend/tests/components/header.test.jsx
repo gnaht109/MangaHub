@@ -1,14 +1,14 @@
 import { describe, it, beforeEach, expect, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { renderApp } from '../test/render.jsx'
-import { listManga } from '../lib/manga.js'
-import { getCart } from '../lib/cart.js'
-import { signInAs, admin, customer } from '../test/fixtures.js'
+import { renderApp } from '../support/render.jsx'
+import { listManga } from '../../src/lib/manga.js'
+import { getCart } from '../../src/lib/cart.js'
+import { signInAs, admin, customer } from '../support/fixtures.js'
 
-vi.mock('../lib/flashSale.js', () => ({ listFlashSales: vi.fn(async () => []) }))
-vi.mock('../lib/manga.js', () => ({ listManga: vi.fn(), getManga: vi.fn(), createManga: vi.fn() }))
-vi.mock('../lib/cart.js', () => ({ getCart: vi.fn(async () => ({ id: 1, items: [], subTotal: 0 })), addCartItem: vi.fn(), removeCartItem: vi.fn() }))
+vi.mock('../../src/lib/flashSale.js', () => ({ listFlashSales: vi.fn(async () => []) }))
+vi.mock('../../src/lib/manga.js', () => ({ listManga: vi.fn(), getManga: vi.fn(), createManga: vi.fn() }))
+vi.mock('../../src/lib/cart.js', () => ({ getCart: vi.fn(async () => ({ id: 1, items: [], subTotal: 0 })), addCartItem: vi.fn(), removeCartItem: vi.fn() }))
 
 describe('Header and layout', () => {
   beforeEach(() => listManga.mockResolvedValue([]))

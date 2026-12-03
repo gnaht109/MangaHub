@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, act, waitFor } from '@testing-library/react'
-import { AuthProvider } from '../auth/AuthContext.jsx'
-import { CartProvider, useCart } from './CartContext.jsx'
-import { ApiError } from '../lib/api.js'
-import { getCart, addCartItem, removeCartItem, setCartItemQuantity } from '../lib/cart.js'
-import { signInAs, customer, admin } from '../test/fixtures.js'
-import { clearSession } from '../lib/session.js'
+import { AuthProvider } from '../../src/auth/AuthContext.jsx'
+import { CartProvider, useCart } from '../../src/cart/CartContext.jsx'
+import { ApiError } from '../../src/lib/api.js'
+import { getCart, addCartItem, removeCartItem, setCartItemQuantity } from '../../src/lib/cart.js'
+import { signInAs, customer, admin } from '../support/fixtures.js'
+import { clearSession } from '../../src/lib/session.js'
 
-vi.mock('../lib/cart.js', () => ({ getCart: vi.fn(), addCartItem: vi.fn(), removeCartItem: vi.fn(), setCartItemQuantity: vi.fn() }))
+vi.mock('../../src/lib/cart.js', () => ({ getCart: vi.fn(), addCartItem: vi.fn(), removeCartItem: vi.fn(), setCartItemQuantity: vi.fn() }))
 
 const cart = {
   id: 1,

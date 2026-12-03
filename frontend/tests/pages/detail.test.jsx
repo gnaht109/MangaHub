@@ -1,16 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { renderApp } from '../test/render.jsx'
-import { sampleManga, signInAs, customer } from '../test/fixtures.js'
-import { ApiError } from '../lib/api.js'
-import { getManga } from '../lib/manga.js'
-import { addCartItem } from '../lib/cart.js'
-import { listFlashSales } from '../lib/flashSale.js'
+import { renderApp } from '../support/render.jsx'
+import { sampleManga, signInAs, customer } from '../support/fixtures.js'
+import { clearSession } from '../../src/lib/session.js'
+import { ApiError } from '../../src/lib/api.js'
+import { getManga } from '../../src/lib/manga.js'
+import { addCartItem } from '../../src/lib/cart.js'
+import { listFlashSales } from '../../src/lib/flashSale.js'
 
-vi.mock('../lib/manga.js', () => ({ listManga: vi.fn(), getManga: vi.fn(), createManga: vi.fn() }))
-vi.mock('../lib/cart.js', () => ({ getCart: vi.fn(async () => ({ id: 1, items: [], subTotal: 0 })), addCartItem: vi.fn(), removeCartItem: vi.fn() }))
-vi.mock('../lib/flashSale.js', () => ({ listFlashSales: vi.fn(async () => []) }))
+vi.mock('../../src/lib/manga.js', () => ({ listManga: vi.fn(), getManga: vi.fn(), createManga: vi.fn() }))
+vi.mock('../../src/lib/cart.js', () => ({ getCart: vi.fn(async () => ({ id: 1, items: [], subTotal: 0 })), addCartItem: vi.fn(), removeCartItem: vi.fn() }))
+vi.mock('../../src/lib/flashSale.js', () => ({ listFlashSales: vi.fn(async () => []) }))
 
 // Shapes mirror GET /api/flash-sale (checked against the live backend 2026-12-01).
 const saleItem = (o) => ({ id: 11, mangaId: 'm1', mangaTitle: 'Đảo Hải Tặc', flashSaleId: 7, originalPrice: 25000, discountedPrice: 19000, stockQuantity: 5, availableStock: 3, ...o })
@@ -23,7 +24,16 @@ const liveSale = (itemId, discountedPrice, availableStock) =>
   activeSale(itemId, [saleItem({ id: itemId, flashSaleId: itemId, discountedPrice, availableStock })])
 
 describe('MangaDetail', () => {
-  beforeEach(() => vi.clearAllMocks())
+  // The backend answers guests with 403 on every GET (968a45a), so these pages are for signed-in users.
+  beforeEach(() => { vi.clearAllMocks(); signInAs(customer) })
+
+  it('sends guests to sign in before loading the volume', async () => {
+    clearSession()
+    renderApp('/manga/m1')
+    expect((await screen.findByTestId('location')).textContent).toBe('/login?next=%2Fmanga%2Fm1')
+    expect(getManga).not.toHaveBeenCalled()
+    expect(listFlashSales).not.toHaveBeenCalled()
+  })
 
   it('shows title, author, price and description', async () => {
     getManga.mockResolvedValue(sampleManga[0])
@@ -47,17 +57,7 @@ describe('MangaDetail', () => {
     expect(await screen.findByText("This volume isn't in the catalog.")).toBeTruthy()
   })
 
-  it('sends guests to sign in from Add to cart', async () => {
-    getManga.mockResolvedValue(sampleManga[0])
-    listFlashSales.mockResolvedValue([saleFor('m1', 19000)])
-    renderApp('/manga/m1')
-    await userEvent.click(await screen.findByRole('button', { name: 'Add to cart' }))
-    expect(screen.getByTestId('location').textContent).toBe('/login?next=%2Fmanga%2Fm1')
-    expect(listFlashSales).toHaveBeenCalledTimes(1)
-  })
-
   it('adds the live sale item to the cart for signed-in users', async () => {
-    signInAs(customer)
     getManga.mockResolvedValue(sampleManga[0])
     listFlashSales.mockResolvedValue([saleFor('m1', 19000)])
     addCartItem.mockResolvedValue({ id: 1, items: [], subTotal: 0 })
@@ -70,7 +70,6 @@ describe('MangaDetail', () => {
   })
 
   it('refreshes the sale stock after a successful add', async () => {
-    signInAs(customer)
     getManga.mockResolvedValue(sampleManga[0])
     listFlashSales.mockResolvedValueOnce([liveSale(11, 19000, 3)]).mockResolvedValueOnce([liveSale(11, 19000, 2)])
     addCartItem.mockResolvedValue({ id: 1, items: [], subTotal: 0 })
@@ -81,7 +80,6 @@ describe('MangaDetail', () => {
   })
 
   it('shows Out of stock once the add took the last copy', async () => {
-    signInAs(customer)
     getManga.mockResolvedValue(sampleManga[0])
     listFlashSales.mockResolvedValueOnce([liveSale(11, 19000, 1)]).mockResolvedValueOnce([liveSale(11, 19000, 0)])
     addCartItem.mockResolvedValue({ id: 1, items: [], subTotal: 0 })
@@ -92,7 +90,6 @@ describe('MangaDetail', () => {
   })
 
   it('refreshes the sale stock after a rejected add too', async () => {
-    signInAs(customer)
     getManga.mockResolvedValue(sampleManga[0])
     listFlashSales.mockResolvedValueOnce([liveSale(11, 19000, 1)]).mockResolvedValueOnce([liveSale(11, 19000, 0)])
     addCartItem.mockRejectedValue(new ApiError(409, 'This flash sale item is out of stock.', 409))
@@ -103,7 +100,6 @@ describe('MangaDetail', () => {
   })
 
   it('keeps the price, stock line and button on screen while the refresh is in flight', async () => {
-    signInAs(customer)
     getManga.mockResolvedValue(sampleManga[0])
     listFlashSales.mockResolvedValueOnce([liveSale(11, 19000, 3)]).mockReturnValueOnce(new Promise(() => {}))
     addCartItem.mockResolvedValue({ id: 1, items: [], subTotal: 0 })
@@ -116,7 +112,6 @@ describe('MangaDetail', () => {
   })
 
   it('says sale prices failed to load when the refresh after an add fails', async () => {
-    signInAs(customer)
     getManga.mockResolvedValue(sampleManga[0])
     listFlashSales.mockResolvedValueOnce([liveSale(11, 19000, 3)]).mockRejectedValueOnce(new Error('down'))
     addCartItem.mockResolvedValue({ id: 1, items: [], subTotal: 0 })
@@ -127,7 +122,6 @@ describe('MangaDetail', () => {
   })
 
   it('clears the sale-price error once a later refresh succeeds', async () => {
-    signInAs(customer)
     getManga.mockResolvedValue(sampleManga[0])
     listFlashSales
       .mockResolvedValueOnce([liveSale(11, 19000, 3)])
@@ -143,7 +137,6 @@ describe('MangaDetail', () => {
   })
 
   it('disables Add to cart while the add is pending', async () => {
-    signInAs(customer)
     getManga.mockResolvedValue(sampleManga[0])
     listFlashSales.mockResolvedValue([saleFor('m1', 19000)])
     addCartItem.mockReturnValue(new Promise(() => {}))
@@ -154,7 +147,6 @@ describe('MangaDetail', () => {
   })
 
   it('shows the server message when the add fails', async () => {
-    signInAs(customer)
     getManga.mockResolvedValue(sampleManga[0])
     listFlashSales.mockResolvedValue([saleFor('m1', 19000)])
     addCartItem.mockRejectedValue(new ApiError(409, 'Out of stock', 409))
@@ -176,7 +168,6 @@ describe('MangaDetail', () => {
   })
 
   it('adds the sale item the page shows even when the URL id differs in form', async () => {
-    signInAs(customer)
     getManga.mockResolvedValue(sampleManga[0]) // backend normalises /manga/007 to id m1
     listFlashSales.mockResolvedValue([saleFor('m1', 19000)])
     addCartItem.mockResolvedValue({ id: 1, items: [], subTotal: 0 })
@@ -187,7 +178,6 @@ describe('MangaDetail', () => {
   })
 
   it('adds the cheapest live sale item', async () => {
-    signInAs(customer)
     getManga.mockResolvedValue(sampleManga[0])
     listFlashSales.mockResolvedValue([liveSale(11, 19000, 4), liveSale(12, 15000, 4)])
     addCartItem.mockResolvedValue({ id: 1, items: [], subTotal: 0 })
@@ -198,7 +188,6 @@ describe('MangaDetail', () => {
   })
 
   it('skips a sold-out cheaper sale for an in-stock pricier one', async () => {
-    signInAs(customer)
     getManga.mockResolvedValue(sampleManga[0])
     listFlashSales.mockResolvedValue([liveSale(12, 15000, 0), liveSale(11, 19000, 4)])
     addCartItem.mockResolvedValue({ id: 1, items: [], subTotal: 0 })
@@ -225,7 +214,6 @@ describe('MangaDetail', () => {
   })
 
   it('shows Not on sale yet and no buy button when no sale is live', async () => {
-    signInAs(customer)
     getManga.mockResolvedValue(sampleManga[0])
     renderApp('/manga/m1')
     expect(await screen.findByText('Not on sale yet')).toBeTruthy()
@@ -236,7 +224,6 @@ describe('MangaDetail', () => {
   })
 
   it('shows a disabled Out of stock when the live sale item is sold out', async () => {
-    signInAs(customer)
     getManga.mockResolvedValue(sampleManga[0])
     listFlashSales.mockResolvedValue([liveSale(11, 19000, 0)])
     renderApp('/manga/m1')
@@ -245,14 +232,6 @@ describe('MangaDetail', () => {
     await userEvent.click(button)
     expect(addCartItem).not.toHaveBeenCalled()
     expect(screen.queryByText('Not on sale yet')).toBeNull()
-  })
-
-  it('does not send guests to login from Out of stock', async () => {
-    getManga.mockResolvedValue(sampleManga[0])
-    listFlashSales.mockResolvedValue([liveSale(11, 19000, 0)])
-    renderApp('/manga/m1')
-    await userEvent.click(await screen.findByRole('button', { name: 'Out of stock' }))
-    expect(screen.getByTestId('location').textContent).toBe('/manga/m1')
   })
 
   it('does not claim Not on sale yet while sales are still loading', async () => {
@@ -264,7 +243,6 @@ describe('MangaDetail', () => {
   })
 
   it('says sale prices failed to load, without claiming Not on sale yet, and retries', async () => {
-    signInAs(customer)
     getManga.mockResolvedValue(sampleManga[0])
     listFlashSales.mockRejectedValueOnce(new Error('down')).mockResolvedValueOnce([saleFor('m1', 19000)])
     renderApp('/manga/m1')

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import { listManga, getManga, createManga } from './manga.js'
-import { login, signup } from './auth.js'
+import { listManga, getManga, createManga } from '../../src/lib/manga.js'
+import { login, signup } from '../../src/lib/auth.js'
 
 function spyFetch(body) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify(body), { status: 200 }))

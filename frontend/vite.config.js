@@ -10,6 +10,6 @@ export default defineConfig({
     environment: 'jsdom',
     // Node 25+ has built-in webstorage on, which shadows jsdom's localStorage
     execArgv: Number(process.versions.node.split('.')[0]) >= 25 ? ['--no-experimental-webstorage'] : [],
-    setupFiles: './src/test/setup.js',
+    setupFiles: './tests/support/setup.js',
   },
 })

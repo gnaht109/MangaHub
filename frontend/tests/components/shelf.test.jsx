@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import Shelf, { ShelfSkeleton } from './Shelf.jsx'
-import { sampleManga } from '../test/fixtures.js'
+import Shelf, { ShelfSkeleton } from '../../src/components/Shelf.jsx'
+import { sampleManga } from '../support/fixtures.js'
 
 describe('Shelf', () => {
   it('renders one linked card per volume with price', () => {

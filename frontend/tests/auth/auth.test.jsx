@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen, act } from '@testing-library/react'
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router'
-import { AuthProvider, useAuth } from './AuthContext.jsx'
-import RequireAuth from './RequireAuth.jsx'
-import { signInAs, customer, admin, makeToken } from '../test/fixtures.js'
+import { AuthProvider, useAuth } from '../../src/auth/AuthContext.jsx'
+import RequireAuth from '../../src/auth/RequireAuth.jsx'
+import { signInAs, customer, admin, makeToken } from '../support/fixtures.js'
 
 function Where() {
   const { pathname, search } = useLocation()

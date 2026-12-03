@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
-import { request, ApiError } from './api.js'
-import { getSession } from './session.js'
-import { signInAs, customer } from '../test/fixtures.js'
+import { request, ApiError } from '../../src/lib/api.js'
+import { getSession } from '../../src/lib/session.js'
+import { signInAs, customer } from '../support/fixtures.js'
 
 function mockFetch(status, body) {
   const text = body === undefined ? '' : JSON.stringify(body)

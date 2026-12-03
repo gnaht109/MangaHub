@@ -1,19 +1,21 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { renderApp } from '../test/render.jsx'
-import { sampleManga } from '../test/fixtures.js'
-import { listFlashSales } from '../lib/flashSale.js'
-import { listManga } from '../lib/manga.js'
+import { renderApp } from '../support/render.jsx'
+import { sampleManga, signInAs, customer } from '../support/fixtures.js'
+import { clearSession } from '../../src/lib/session.js'
+import { listFlashSales } from '../../src/lib/flashSale.js'
+import { listManga } from '../../src/lib/manga.js'
 
-vi.mock('../lib/flashSale.js', () => ({ listFlashSales: vi.fn() }))
-vi.mock('../lib/manga.js', () => ({ listManga: vi.fn(), getManga: vi.fn(), createManga: vi.fn() }))
-vi.mock('../lib/cart.js', () => ({ getCart: vi.fn(async () => ({ id: 1, items: [], subTotal: 0 })), addCartItem: vi.fn(), removeCartItem: vi.fn() }))
+vi.mock('../../src/lib/flashSale.js', () => ({ listFlashSales: vi.fn() }))
+vi.mock('../../src/lib/manga.js', () => ({ listManga: vi.fn(), getManga: vi.fn(), createManga: vi.fn() }))
+vi.mock('../../src/lib/cart.js', () => ({ getCart: vi.fn(async () => ({ id: 1, items: [], subTotal: 0 })), addCartItem: vi.fn(), removeCartItem: vi.fn() }))
 
 const item = (mangaId, discountedPrice, availableStock, id = mangaId) => ({ id, flashSaleId: 1, mangaId, discountedPrice, stockQuantity: 10, availableStock })
 const sale = (over) => ({ id: 1, name: 'Autumn drop', status: 'ACTIVE', startDate: '2026-10-30', endDate: '2026-11-03', items: [], ...over })
 
 beforeEach(() => {
+  signInAs(customer)
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(2026, 9, 31, 12))
   listManga.mockResolvedValue(sampleManga)
@@ -21,6 +23,13 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('Flash Sale page', () => {
+  it('sends guests to sign in before loading sales', async () => {
+    clearSession()
+    renderApp('/flash-sale')
+    expect((await screen.findByTestId('location')).textContent).toBe('/login?next=%2Fflash-sale')
+    expect(listFlashSales).not.toHaveBeenCalled()
+  })
+
   it('shows a running sale with its items', async () => {
     listFlashSales.mockResolvedValue([sale({ items: [item('m1', 15000, 6), item('m2', 12000, 0)] })])
     renderApp('/flash-sale')

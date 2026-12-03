@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import ErrorBoundary from './ErrorBoundary.jsx'
+import ErrorBoundary from '../../src/components/ErrorBoundary.jsx'
 
 function Boom() {
   throw new Error('boom')

@@ -1,13 +1,13 @@
 import { describe, it, expect, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { renderApp } from '../test/render.jsx'
-import { makeToken, customer, signInAs } from '../test/fixtures.js'
-import { ApiError } from '../lib/api.js'
-import { login, signup } from '../lib/auth.js'
+import { renderApp } from '../support/render.jsx'
+import { makeToken, customer, signInAs } from '../support/fixtures.js'
+import { ApiError } from '../../src/lib/api.js'
+import { login, signup } from '../../src/lib/auth.js'
 
-vi.mock('../lib/flashSale.js', () => ({ listFlashSales: vi.fn(async () => []) }))
-vi.mock('../lib/auth.js', () => ({ login: vi.fn(), signup: vi.fn() }))
+vi.mock('../../src/lib/flashSale.js', () => ({ listFlashSales: vi.fn(async () => []) }))
+vi.mock('../../src/lib/auth.js', () => ({ login: vi.fn(), signup: vi.fn() }))
 
 async function fillLogin() {
   await userEvent.type(screen.getByLabelText('Email'), 'minh@example.com')

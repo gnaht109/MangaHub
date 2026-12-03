@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import { getSession, setSession, clearSession, onSessionChange } from './session.js'
-import { makeToken, customer } from '../test/fixtures.js'
+import { getSession, setSession, clearSession, onSessionChange } from '../../src/lib/session.js'
+import { makeToken, customer } from '../support/fixtures.js'
 
 describe('session', () => {
   it('round-trips a login response', () => {

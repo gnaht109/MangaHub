@@ -1,18 +1,18 @@
 import { describe, it, expect, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { renderApp } from '../test/render.jsx'
-import { sampleManga, signInAs, admin } from '../test/fixtures.js'
-import { ApiError } from '../lib/api.js'
-import { listManga } from '../lib/manga.js'
-import { listFlashSales } from '../lib/flashSale.js'
+import { renderApp } from '../support/render.jsx'
+import { sampleManga, signInAs, admin } from '../support/fixtures.js'
+import { ApiError } from '../../src/lib/api.js'
+import { listManga } from '../../src/lib/manga.js'
+import { listFlashSales } from '../../src/lib/flashSale.js'
 
 const item = (mangaId, discountedPrice, availableStock = 10) => ({ id: mangaId, flashSaleId: 1, mangaId, discountedPrice, stockQuantity: 10, availableStock })
 const sale = (over) => ({ id: 1, name: 'Autumn drop', status: 'ACTIVE', startDate: '2026-10-30', endDate: '2026-11-03', items: [], ...over })
 
-vi.mock('../lib/flashSale.js', () => ({ listFlashSales: vi.fn(async () => []) }))
-vi.mock('../lib/manga.js', () => ({ listManga: vi.fn(), getManga: vi.fn(), createManga: vi.fn() }))
-vi.mock('../lib/cart.js', () => ({ getCart: vi.fn(async () => ({ id: 1, items: [], subTotal: 0 })), addCartItem: vi.fn(), removeCartItem: vi.fn() }))
+vi.mock('../../src/lib/flashSale.js', () => ({ listFlashSales: vi.fn(async () => []) }))
+vi.mock('../../src/lib/manga.js', () => ({ listManga: vi.fn(), getManga: vi.fn(), createManga: vi.fn() }))
+vi.mock('../../src/lib/cart.js', () => ({ getCart: vi.fn(async () => ({ id: 1, items: [], subTotal: 0 })), addCartItem: vi.fn(), removeCartItem: vi.fn() }))
 
 describe('Catalog', () => {
   it('shows the hook and every volume, with no strip when nothing is on sale', async () => {

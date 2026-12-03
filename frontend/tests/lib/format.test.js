@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatPrice } from './format.js'
+import { formatPrice } from '../../src/lib/format.js'
 
 describe('formatPrice', () => {
   it('formats a number as VND', () => {

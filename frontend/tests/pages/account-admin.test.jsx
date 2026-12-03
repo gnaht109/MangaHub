@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { renderApp } from '../test/render.jsx'
-import { sampleManga, signInAs, customer, admin } from '../test/fixtures.js'
-import { ApiError } from '../lib/api.js'
-import { listManga, createManga } from '../lib/manga.js'
+import { renderApp } from '../support/render.jsx'
+import { sampleManga, signInAs, customer, admin } from '../support/fixtures.js'
+import { ApiError } from '../../src/lib/api.js'
+import { listManga, createManga } from '../../src/lib/manga.js'
 
-vi.mock('../lib/manga.js', () => ({ listManga: vi.fn(), getManga: vi.fn(), createManga: vi.fn() }))
-vi.mock('../lib/cart.js', () => ({ getCart: vi.fn(async () => ({ id: 1, items: [], subTotal: 0 })), addCartItem: vi.fn(), removeCartItem: vi.fn() }))
+vi.mock('../../src/lib/manga.js', () => ({ listManga: vi.fn(), getManga: vi.fn(), createManga: vi.fn() }))
+vi.mock('../../src/lib/cart.js', () => ({ getCart: vi.fn(async () => ({ id: 1, items: [], subTotal: 0 })), addCartItem: vi.fn(), removeCartItem: vi.fn() }))
 
 describe('Account', () => {
   it('shows the stored profile and signs out', async () => {

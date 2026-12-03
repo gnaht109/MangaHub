@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { validateLogin, validateSignup, validateTitle } from './validate.js'
+import { validateLogin, validateSignup, validateTitle } from '../../src/lib/validate.js'
 
 describe('validate', () => {
   it('checks login fields', () => {

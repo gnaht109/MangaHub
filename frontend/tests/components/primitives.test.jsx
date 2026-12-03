@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import Button from './Button.jsx'
-import Field from './Field.jsx'
-import Notice from './Notice.jsx'
-import PageTitle from './PageTitle.jsx'
+import Button from '../../src/components/Button.jsx'
+import Field from '../../src/components/Field.jsx'
+import Notice from '../../src/components/Notice.jsx'
+import PageTitle from '../../src/components/PageTitle.jsx'
 
 describe('primitives', () => {
   it('Button renders a link when given `to`, else a button', () => {
