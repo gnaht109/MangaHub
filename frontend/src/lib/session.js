@@ -40,6 +40,12 @@ export function clearSession() {
 }
 
 export function onSessionChange(listener) {
+  // `storage` fires only in the other tabs; key is null when they call localStorage.clear().
+  const fromOtherTab = (event) => (event.key === KEY || event.key === null) && listener()
   window.addEventListener(EVENT, listener)
-  return () => window.removeEventListener(EVENT, listener)
+  window.addEventListener('storage', fromOtherTab)
+  return () => {
+    window.removeEventListener(EVENT, listener)
+    window.removeEventListener('storage', fromOtherTab)
+  }
 }

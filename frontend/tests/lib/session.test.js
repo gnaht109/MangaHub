@@ -31,4 +31,23 @@ describe('session', () => {
     setSession({ token: makeToken(), ...customer })
     expect(listener).toHaveBeenCalledTimes(2)
   })
+
+  // Another tab writing localStorage fires `storage` here, never the custom event.
+  it('notifies listeners when another tab changes or clears the session', () => {
+    const listener = vi.fn()
+    const off = onSessionChange(listener)
+    window.dispatchEvent(new StorageEvent('storage', { key: 'mangahub.session' }))
+    window.dispatchEvent(new StorageEvent('storage', { key: null })) // localStorage.clear()
+    off()
+    window.dispatchEvent(new StorageEvent('storage', { key: 'mangahub.session' }))
+    expect(listener).toHaveBeenCalledTimes(2)
+  })
+
+  it('ignores another tab changing unrelated storage', () => {
+    const listener = vi.fn()
+    const off = onSessionChange(listener)
+    window.dispatchEvent(new StorageEvent('storage', { key: 'theme' }))
+    off()
+    expect(listener).not.toHaveBeenCalled()
+  })
 })

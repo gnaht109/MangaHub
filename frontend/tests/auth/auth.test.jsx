@@ -63,4 +63,19 @@ describe('useAuth', () => {
     act(() => screen.getByText('out').click())
     expect(screen.getByTestId('user').textContent).toBe('guest')
   })
+
+  // Bug 4: a tab kept showing the old user while its requests went out with the new token.
+  it('follows an account switch and sign-out made in another tab', () => {
+    signInAs(customer)
+    render(<AuthProvider><Probe /></AuthProvider>)
+    const otherTab = (value) => act(() => {
+      if (value) localStorage.setItem('mangahub.session', value)
+      else localStorage.removeItem('mangahub.session')
+      window.dispatchEvent(new StorageEvent('storage', { key: 'mangahub.session' }))
+    })
+    otherTab(JSON.stringify({ token: makeToken(), user: admin }))
+    expect(screen.getByTestId('user').textContent).toBe('Admin Tester:true')
+    otherTab(null)
+    expect(screen.getByTestId('user').textContent).toBe('guest')
+  })
 })
