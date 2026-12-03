@@ -3,6 +3,7 @@ package com.mangahub.backend.config;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -42,9 +43,12 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
                         // remember to change these to .hasRole("ADMIN")
-                        .requestMatchers("/api/manga/**").permitAll()
-                        .requestMatchers("/api/genres/**").permitAll() 
-                        .requestMatchers("/api/flash-sale/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/manga/**").authenticated()
+                        .requestMatchers("/api/manga/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/genres/**").authenticated()
+                        .requestMatchers("/api/genres/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/flash-sale/**").authenticated()
+                        .requestMatchers("/api/flash-sale/**").hasRole("ADMIN")
                         .requestMatchers("/api/cart/**").authenticated()
                         .requestMatchers("/api/orders/**").authenticated()
                         .anyRequest().authenticated()

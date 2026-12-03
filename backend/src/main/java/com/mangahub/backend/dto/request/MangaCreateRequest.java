@@ -30,6 +30,6 @@ public class MangaCreateRequest {
     BigDecimal basePrice;
 
     // Optional on creation => defaults to 0 if leave out
-    @Min(value = 0, message = "Stock quantity cannot be negative")
-    Integer stockQuantity;
+    // @Min(value = 0, message = "Stock quantity cannot be negative")
+    // Integer stockQuantity;
 }

@@ -122,8 +122,7 @@ public class OrderService {
 
             // Create OrderItem
             OrderItem orderItem = OrderItem.builder()
-                    .manga(manga)
-                    .flashSaleItem(flashSaleItem)
+                    .mangaTitle(manga.getTitle())
                     .quantity(qty)
                     .originalPrice(originalPrice)
                     .unitPrice(unitPrice)
