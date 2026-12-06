@@ -22,7 +22,7 @@ import lombok.experimental.FieldDefaults;
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(length = 36, updatable = false, nullable = false)
+    @Column(updatable = false, nullable = false)
     Long id;
 
     @Column(name = "name", nullable = false)

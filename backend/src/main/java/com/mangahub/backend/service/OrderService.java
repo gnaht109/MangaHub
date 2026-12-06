@@ -121,13 +121,23 @@ public class OrderService {
             totalAmount = totalAmount.add(subtotal);
 
             // Create OrderItem
+            // OrderItem orderItem = OrderItem.builder()
+            //         .mangaTitle(manga.getTitle())
+            //         .quantity(qty)
+            //         .originalPrice(originalPrice)
+            //         .unitPrice(unitPrice)
+            //         .subtotal(subtotal)
+            //         .build();
+
             OrderItem orderItem = OrderItem.builder()
-                    .mangaTitle(manga.getTitle())
-                    .quantity(qty)
-                    .originalPrice(originalPrice)
-                    .unitPrice(unitPrice)
-                    .subtotal(subtotal)
-                    .build();
+                        .manga(manga)
+                        .flashSaleItem(flashSaleItem)
+                        .mangaTitle(manga.getTitle())
+                        .quantity(qty)
+                        .originalPrice(originalPrice)
+                        .unitPrice(unitPrice)
+                        .subtotal(subtotal)
+                        .build();
 
             // Add OrderItem into Order
             order.addItem(orderItem);
