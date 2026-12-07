@@ -2,7 +2,6 @@ import { render } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router'
 import { AuthProvider } from '../../src/auth/AuthContext.jsx'
 import { CartProvider } from '../../src/cart/CartContext.jsx'
-import ErrorBoundary from '../../src/components/ErrorBoundary.jsx'
 import AppRoutes from '../../src/routes.jsx'
 
 function LocationProbe() {
@@ -15,9 +14,7 @@ export function renderApp(route = '/') {
     <AuthProvider>
       <CartProvider>
         <MemoryRouter initialEntries={[route]}>
-          <ErrorBoundary>
-            <AppRoutes />
-          </ErrorBoundary>
+          <AppRoutes />
           <LocationProbe />
         </MemoryRouter>
       </CartProvider>

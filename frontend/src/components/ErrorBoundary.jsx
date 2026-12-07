@@ -15,13 +15,9 @@ export default class ErrorBoundary extends Component {
     return (
       <>
         <PageTitle variant="soldout">Something went wrong</PageTitle>
-        <main className="page">
-          <Notice
-            tone="error"
-            title="This page failed to load"
-            action={<Button onClick={() => window.location.assign('/')}>Back to catalog</Button>}
-          />
-        </main>
+        <div className="page">
+          <Notice tone="error" title="This page failed to load" action={<Button to="/" reloadDocument>Back to catalog</Button>} />
+        </div>
       </>
     )
   }

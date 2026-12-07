@@ -1,11 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderApp } from '../support/render.jsx'
 import { sampleManga, signInAs, customer } from '../support/fixtures.js'
 import { clearSession } from '../../src/lib/session.js'
 import { ApiError } from '../../src/lib/api.js'
-import { getManga } from '../../src/lib/manga.js'
+import { getManga, listManga } from '../../src/lib/manga.js'
 import { addCartItem } from '../../src/lib/cart.js'
 import { listFlashSales } from '../../src/lib/flashSale.js'
 
@@ -264,5 +264,18 @@ describe('MangaDetail', () => {
     expect(listFlashSales).toHaveBeenCalled()
     expect(screen.queryByText('Flash sale')).toBeNull()
     expect(await screen.findByText('Not on sale yet')).toBeTruthy()
+  })
+
+  // Bug 8: one crashed page used to take the header with it and stayed until a full reload.
+  it('keeps the header when the page crashes and recovers on the next page', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => quiet.mockRestore())
+    getManga.mockResolvedValueOnce(null) // a 200 with no body: MangaDetail reads manga.id and throws
+    listManga.mockResolvedValueOnce([])
+    renderApp('/manga/m1')
+    expect(await screen.findByRole('heading', { name: 'Something went wrong' })).toBeTruthy()
+    await userEvent.click(screen.getByRole('link', { name: 'MangaHub' }))
+    expect(await screen.findByRole('heading', { name: 'Printed manga, volume by volume.' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Something went wrong' })).toBeNull()
   })
 })
