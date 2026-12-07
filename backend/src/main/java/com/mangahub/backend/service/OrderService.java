@@ -3,6 +3,7 @@ package com.mangahub.backend.service;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -27,6 +28,7 @@ import com.mangahub.backend.repository.CartItemRepository;
 import com.mangahub.backend.repository.CartRepository;
 import com.mangahub.backend.repository.OrderRepository;
 import com.mangahub.backend.repository.UserRepository;
+import com.mangahub.backend.repository.FlashSaleItemRepository;
 
 import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
@@ -42,6 +44,7 @@ public class OrderService {
     UserRepository userRepository;
     CartRepository cartRepository;
     CartItemRepository cartItemRepository;
+    FlashSaleItemRepository flashSaleItemRepository;
     OrderMapper mapper;
 
     @Transactional 
@@ -155,37 +158,40 @@ public class OrderService {
     @Transactional
     public OrderResponse confirmPayment(Long userId, Long orderId, OrderPayRequest request) {
         Order order = orderRepository.findByIdAndCustomerId(orderId, userId)
-        .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
+                .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
 
-        // safety check
-        if(order.getStatus() != OrderStatus.PENDING) {
-            throw new AppException(ErrorCode.INVALID_ORDER);
-        }
-
-        if(request.getShippingAddress() == null || request.getShippingAddress().isBlank() || request.getPaymentMethod() == null) {
+        // 1) Kiểm tra dữ liệu đầu vào TRƯỚC (rẻ, không đụng DB)
+        // 1) Check if shipping address and payment method are provided
+        if (request.getShippingAddress() == null || request.getShippingAddress().isBlank()
+                || request.getPaymentMethod() == null) {
             throw new AppException(ErrorCode.INVALID_INPUT);
         }
 
-        for(OrderItem item : order.getItems()) {
-            FlashSaleItem flashSaleItem = item.getFlashSaleItem();
-            int qty = item.getQuantity();
+        // 2) Giành quyền xử lý đơn: PENDING -> CONFIRMED (Bước 2)
+        // 2) Claim the order for processing: PENDING -> CONFIRMED (Step 2)
+        int claimed = orderRepository.transition(orderId, OrderStatus.PENDING, OrderStatus.CONFIRMED);
+        if (claimed == 0) {
+            throw new AppException(ErrorCode.INVALID_ORDER);   // request khác đã xử lý trước
+        }
+        order.setStatus(OrderStatus.CONFIRMED);                // đồng bộ lại bộ nhớ (xem giải thích)
 
-            int availableStock = flashSaleItem.getStockQuantity();
+        // 3) Trừ kho từng sản phẩm (Bước 1), theo thứ tự id tăng dần
+        // 3) Deduct stock for each product (Step 1), in ascending order of id
+        List<OrderItem> items = order.getItems().stream()
+                .sorted(Comparator.comparing(i -> i.getFlashSaleItem().getId()))
+                .toList();
 
-            // prevent oversale
-            if(qty > availableStock) {
+        for (OrderItem item : items) {
+            int updated = flashSaleItemRepository.deductStock(
+                    item.getFlashSaleItem().getId(), item.getQuantity());
+            if (updated == 0) {
                 throw new AppException(ErrorCode.FLASH_SALE_ITEM_OUT_OF_STOCK);
             }
-
-            flashSaleItem.setStockQuantity(availableStock - qty);
         }
-        
-        // set shipping address, set payment method -> confirm order
+
         order.setShippingAddress(request.getShippingAddress());
         order.setPaymentMethod(request.getPaymentMethod());
-        order.setStatus(OrderStatus.CONFIRMED);
 
-        // release the item from cart
         cartRepository.findByUserId(userId).ifPresent(cart -> {
             cart.getItems().clear();
             cartRepository.save(cart);
@@ -194,18 +200,29 @@ public class OrderService {
         return mapper.toOrderResponse(order);
     }
 
-    @Transactional 
+    @Transactional
     public OrderResponse cancelOrder(Long userId, Long orderId) {
         Order order = orderRepository.findByIdAndCustomerId(orderId, userId)
-        .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
+                .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
 
-        // check if order is pending or confirmed
-        if(order.getStatus() != OrderStatus.PENDING && order.getStatus() != OrderStatus.CONFIRMED) {
+        OrderStatus previous = order.getStatus();
+        if (previous != OrderStatus.PENDING && previous != OrderStatus.CONFIRMED) {
             throw new AppException(ErrorCode.ORDER_CANNOT_CANCEL);
         }
 
-        // set order status to CANCELLED
+        int updated = orderRepository.transition(orderId, previous, OrderStatus.CANCELLED);
+        if (updated == 0) {
+            throw new AppException(ErrorCode.ORDER_CANNOT_CANCEL);   // trạng thái vừa bị đổi
+        }
         order.setStatus(OrderStatus.CANCELLED);
+
+        // Chỉ đơn ĐÃ thanh toán mới bị trừ kho, nên chỉ đơn đó mới trả hàng về
+        if (previous == OrderStatus.CONFIRMED) {
+            for (OrderItem item : order.getItems()) {
+                flashSaleItemRepository.restoreStock(
+                        item.getFlashSaleItem().getId(), item.getQuantity());
+            }
+        }
         return mapper.toOrderResponse(order);
     }
 

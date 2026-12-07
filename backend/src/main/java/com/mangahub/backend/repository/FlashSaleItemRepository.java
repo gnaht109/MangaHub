@@ -19,4 +19,16 @@ public interface FlashSaleItemRepository extends JpaRepository<FlashSaleItem, Lo
     @Modifying 
     @Query("DELETE FROM FlashSaleItem fsi WHERE fsi.manga.id = :mangaId")
     void deleteAllById(@Param("mangaId") Long mangaId);
+
+    @Modifying(flushAutomatically = true)
+    @Query("""
+        UPDATE FlashSaleItem f
+        SET f.stockQuantity = f.stockQuantity - :qty
+        WHERE f.id = :id AND f.stockQuantity >= :qty
+    """)
+    int deductStock(@Param("id") Long id, @Param("qty") int qty);
+
+    @Modifying(flushAutomatically = true)
+    @Query("UPDATE FlashSaleItem f SET f.stockQuantity = f.stockQuantity + :qty WHERE f.id = :id")
+    int restoreStock(@Param("id") Long id, @Param("qty") int qty);
 }
