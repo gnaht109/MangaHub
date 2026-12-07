@@ -1,0 +1,7 @@
+.band {
+  display: block;
+  padding: var(--s4) 0;
+  border-width: 0 0 2px;
+}
+.inner { display: grid; gap: var(--s1); }
+.title { font-size: var(--fs-h1); }
