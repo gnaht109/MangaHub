@@ -23,11 +23,12 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('Flash Sale page', () => {
-  it('sends guests to sign in before loading sales', async () => {
+  it('shows sales to guests without asking them to sign in', async () => {
     clearSession()
+    listFlashSales.mockResolvedValue([sale({ items: [item('m1', 15000, 6)] })])
     renderApp('/flash-sale')
-    expect((await screen.findByTestId('location')).textContent).toBe('/login?next=%2Fflash-sale')
-    expect(listFlashSales).not.toHaveBeenCalled()
+    expect(await screen.findByRole('heading', { name: 'Autumn drop' })).toBeTruthy()
+    expect(screen.getByTestId('location').textContent).toBe('/flash-sale')
   })
 
   it('shows a running sale with its items', async () => {

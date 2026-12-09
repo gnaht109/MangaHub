@@ -19,11 +19,11 @@ export default function AppRoutes() {
         <Route index element={<Catalog />} />
         <Route path="login" element={<Login />} />
         <Route path="signup" element={<Signup />} />
-        <Route path="manga/:id" element={<RequireAuth><MangaDetail /></RequireAuth>} />
+        <Route path="manga/:id" element={<MangaDetail />} />
         <Route path="account" element={<RequireAuth><Account /></RequireAuth>} />
         <Route path="admin" element={<RequireAuth role="ADMIN"><AdminTitles /></RequireAuth>} />
         <Route path="admin/titles/new" element={<RequireAuth role="ADMIN"><AdminNewTitle /></RequireAuth>} />
-        <Route path="flash-sale" element={<RequireAuth><FlashSale /></RequireAuth>} />
+        <Route path="flash-sale" element={<FlashSale />} />
         <Route path="cart" element={<RequireAuth><Cart /></RequireAuth>} />
         <Route path="*" element={<NotFound />} />
       </Route>

@@ -24,15 +24,27 @@ const liveSale = (itemId, discountedPrice, availableStock) =>
   activeSale(itemId, [saleItem({ id: itemId, flashSaleId: itemId, discountedPrice, availableStock })])
 
 describe('MangaDetail', () => {
-  // The backend answers guests with 403 on every GET (968a45a), so these pages are for signed-in users.
   beforeEach(() => { vi.clearAllMocks(); signInAs(customer) })
 
-  it('sends guests to sign in before loading the volume', async () => {
+  // Manga and flash-sale GETs are public (6918f80); only the cart needs a sign-in.
+  it('shows the volume and its sale price to guests', async () => {
     clearSession()
+    getManga.mockResolvedValue(sampleManga[0])
+    listFlashSales.mockResolvedValue([saleFor('m1', 19000)])
     renderApp('/manga/m1')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Đảo Hải Tặc' })).toBeTruthy()
+    expect(await screen.findByText('19.000 ₫')).toBeTruthy()
+    expect(screen.getByTestId('location').textContent).toBe('/manga/m1')
+  })
+
+  it('sends a guest who clicks Add to cart to sign in and back', async () => {
+    clearSession()
+    getManga.mockResolvedValue(sampleManga[0])
+    listFlashSales.mockResolvedValue([saleFor('m1', 19000)])
+    renderApp('/manga/m1')
+    await userEvent.click(await screen.findByRole('button', { name: 'Add to cart' }))
     expect((await screen.findByTestId('location')).textContent).toBe('/login?next=%2Fmanga%2Fm1')
-    expect(getManga).not.toHaveBeenCalled()
-    expect(listFlashSales).not.toHaveBeenCalled()
+    expect(addCartItem).not.toHaveBeenCalled()
   })
 
   it('shows title, author, price and description', async () => {
