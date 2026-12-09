@@ -16,6 +16,7 @@ import com.mangahub.backend.dto.response.OrderResponse;
 import com.mangahub.backend.security.UserDetailsImpl;
 import com.mangahub.backend.service.OrderService;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +33,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 @CrossOrigin(origins = "http://localhost:3000")
 @RequiredArgsConstructor 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+@SecurityRequirement(name = "bearerAuth")
 public class OrderController {
     
     OrderService orderService;
