@@ -103,11 +103,13 @@ describe('Catalog', () => {
     expect(screen.getByRole('link', { name: 'Add the first title' }).getAttribute('href')).toBe('/admin/titles/new')
   })
 
-  it('asks guests to sign in when the API refuses anonymous access', async () => {
+  it('offers guests a retry, not a sign-in, when the catalog is refused', async () => {
+    // GET /api/manga is public (6918f80), so a 403 is just an error.
     listManga.mockRejectedValue(new ApiError(403, 'Something went wrong. Please try again.'))
     renderApp('/')
-    expect(await screen.findByText('Sign in to browse the catalog')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Sign in to browse' }).getAttribute('href')).toBe('/login?next=%2F')
+    expect(await screen.findByText("Couldn't load the catalog")).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+    expect(screen.queryByText('Sign in to browse the catalog')).toBeNull()
   })
 
   it('offers retry on other errors', async () => {
