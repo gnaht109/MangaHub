@@ -41,6 +41,11 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(
+                "/swagger-ui/**",
+                            "/swagger-ui.html",
+                            "/v3/api-docs/**"
+                        ).permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         // remember to change these to .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/manga/**").authenticated()

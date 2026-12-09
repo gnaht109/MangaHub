@@ -4,11 +4,14 @@ import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.mangahub.backend.model.FlashSaleItem;
+
+import jakarta.persistence.LockModeType;
 
 public interface FlashSaleItemRepository extends JpaRepository<FlashSaleItem, Long>{
     
@@ -31,4 +34,8 @@ public interface FlashSaleItemRepository extends JpaRepository<FlashSaleItem, Lo
     @Modifying(flushAutomatically = true)
     @Query("UPDATE FlashSaleItem f SET f.stockQuantity = f.stockQuantity + :qty WHERE f.id = :id")
     int restoreStock(@Param("id") Long id, @Param("qty") int qty);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT f FROM FlashSaleItem f WHERE f.id = :id")
+    Optional<FlashSaleItem> findByIdForUpdate(@Param("id") Long id);
 }
