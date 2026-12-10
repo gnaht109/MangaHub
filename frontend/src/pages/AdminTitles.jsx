@@ -26,6 +26,8 @@ export default function AdminTitles() {
       <div className={`page ${styles.body}`}>
         <div className={styles.toolbar}>
           <Button to="/admin/titles/new">Add title</Button>
+          <Button to="/admin/flash-sales/new" variant="secondary">New flash sale</Button>
+          <Button to="/admin/flash-sales" variant="secondary">Flash sales</Button>
         </div>
         {state.status === 'loading' && <p role="status">Loading titles…</p>}
         {state.status === 'error' && (
