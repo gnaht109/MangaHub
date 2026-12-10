@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, within, waitFor } from '@testing-library/react'
-import { MemoryRouter, Link } from 'react-router'
+import { MemoryRouter, Link, useLocation } from 'react-router'
 import { AuthProvider } from '../../src/auth/AuthContext.jsx'
 import { CartProvider } from '../../src/cart/CartContext.jsx'
 import AppRoutes from '../../src/routes.jsx'
@@ -185,6 +185,19 @@ describe('Admin flash sale create flow', () => {
     expect(screen.getAllByLabelText('Sale price (VND)')).toHaveLength(2)
   })
 
+  it('consumes the handoff from history so Back/reload cannot re-seed rows', async () => {
+    const State = () => <p data-testid="state">{JSON.stringify(useLocation().state)}</p>
+    const entry = { pathname: '/admin/flash-sales/7', state: { itemsError: 'x', pendingRows: [{ mangaId: '1', discountedPrice: '30000', stockQuantity: '5' }] } }
+    render(
+      <AuthProvider><CartProvider>
+        <MemoryRouter initialEntries={[entry]}><AppRoutes /><State /></MemoryRouter>
+      </CartProvider></AuthProvider>,
+    )
+    expect(await screen.findByLabelText('Title')).toBeTruthy()
+    await waitFor(() => expect(screen.getByTestId('state').textContent).toBe('null'))
+    expect(screen.getAllByLabelText('Title')).toHaveLength(1)
+  })
+
   it('shows the base price of the chosen title', async () => {
     renderApp('/admin/flash-sales/new')
     await fillRow()
@@ -249,10 +262,60 @@ describe('Admin flash sale edit flow', () => {
   const location = () => screen.getByTestId('location').textContent
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 1, 12))
     vi.clearAllMocks()
     listManga.mockResolvedValue(MANGA)
     listFlashSales.mockResolvedValue([sale()])
     signInAs(admin)
+  })
+  afterEach(() => { vi.useRealTimers() })
+
+  it('shows a Saved status on a saved row until its inputs change', async () => {
+    updateFlashSaleItem.mockResolvedValue(sale())
+    renderApp('/admin/flash-sales/7')
+    await screen.findByText('One Piece')
+    await userEvent.click(screen.getByRole('button', { name: 'Save One Piece' }))
+    expect((await screen.findByRole('status')).textContent).toBe('Saved.')
+    await userEvent.type(screen.getByLabelText('Quantity'), '1')
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('links back to the flash sale list', async () => {
+    renderApp('/admin/flash-sales/7')
+    await screen.findByText('One Piece')
+    await userEvent.click(screen.getByRole('link', { name: 'Flash sales' }))
+    expect(location()).toBe('/admin/flash-sales')
+  })
+
+  it('reports a failed title load and disables Add item until retried', async () => {
+    listManga.mockRejectedValueOnce(new ApiError(500, 'boom'))
+    renderApp('/admin/flash-sales/7')
+    await screen.findByText("Couldn't load titles")
+    expect(screen.getByRole('button', { name: 'Add item' }).disabled).toBe(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByText("Couldn't load titles")).toBeNull())
+    expect(screen.getByRole('button', { name: 'Add item' }).disabled).toBe(false)
+  })
+
+  it('drops the handoff banner once the handed-off rows are saved and does not replay it', async () => {
+    createFlashSale.mockResolvedValue({ id: 7, items: [] })
+    addFlashSaleItems.mockRejectedValueOnce(new ApiError(500, 'Items failed.'))
+    listFlashSales.mockResolvedValue([sale({ items: [], startDate: '2026-12-02', endDate: '2026-12-09' })])
+    renderApp('/admin/flash-sales/new')
+    await userEvent.type(await screen.findByLabelText('Name'), 'Winter')
+    await userEvent.type(screen.getByLabelText('Start date'), '2026-12-02')
+    await userEvent.type(screen.getByLabelText('End date'), '2026-12-09')
+    await screen.findByRole('option', { name: 'One Piece' })
+    await userEvent.selectOptions(screen.getByLabelText('Title'), 'One Piece')
+    await userEvent.type(screen.getByLabelText('Sale price (VND)'), '30000')
+    await userEvent.type(screen.getByLabelText('Quantity'), '5')
+    await userEvent.click(screen.getByRole('button', { name: 'Create sale' }))
+    expect(await screen.findByText('The sale was created, but its items were not added')).toBeTruthy()
+    addFlashSaleItems.mockResolvedValue(sale())
+    await userEvent.click(screen.getByRole('button', { name: 'Save item 1' }))
+    await waitFor(() => expect(screen.queryByText('The sale was created, but its items were not added')).toBeNull())
+    expect(screen.queryByLabelText('Title')).toBeNull()
   })
 
   it('loads the sale, shows saved titles as text', async () => {

@@ -47,8 +47,9 @@ export function validateFlashSaleItem({ mangaId, discountedPrice, stockQuantity 
   if (!mangaId) errors.mangaId = 'Choose a title'
   const price = discountedPrice.trim()
   if (!price) errors.discountedPrice = 'Price is required'
-  else if (!(Number(price) > 0)) errors.discountedPrice = 'Price must be greater than 0'
+  else if (!/^\d+(\.\d+)?$/.test(price)) errors.discountedPrice = 'Enter a price like 30000'
   else if (!/^\d+(\.\d{1,2})?$/.test(price)) errors.discountedPrice = 'Use at most 2 decimal places'
+  else if (!(Number(price) > 0)) errors.discountedPrice = 'Price must be greater than 0'
   else if (basePrice != null && Number(price) >= Number(basePrice)) {
     errors.discountedPrice = `Price must be below the base price (${formatPrice(basePrice)})`
   }

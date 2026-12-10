@@ -58,6 +58,7 @@ function SavedRow({ saleId, item, onSave, onRemove, disabled }) {
   const [errors, setErrors] = useState({})
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false)
   const working = useRef(false)
 
   async function run(action, done) {
@@ -65,6 +66,7 @@ function SavedRow({ saleId, item, onSave, onRemove, disabled }) {
     working.current = true
     setBusy(true)
     setError(null)
+    setDone(false)
     try {
       await action()
       done()
@@ -83,6 +85,7 @@ function SavedRow({ saleId, item, onSave, onRemove, disabled }) {
     run(() => updateFlashSaleItem(saleId, item.id, next), () => {
       working.current = false
       setBusy(false)
+      setDone(true)
       onSave(next)
     })
   }
@@ -90,10 +93,11 @@ function SavedRow({ saleId, item, onSave, onRemove, disabled }) {
   return (
     <fieldset className={styles.itemRow} disabled={disabled || busy} onKeyDown={saveOnEnter(save)}>
       <legend>{item.mangaTitle}</legend>
-      <Field label="Sale price (VND)" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} error={errors.discountedPrice} />
+      <Field label="Sale price (VND)" inputMode="numeric" value={price} onChange={(e) => { setPrice(e.target.value); setDone(false) }} error={errors.discountedPrice} />
       <p className={styles.hint}>Base price {formatPrice(item.originalPrice)}</p>
-      <Field label="Quantity" inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value)} error={errors.stockQuantity} />
+      <Field label="Quantity" inputMode="numeric" value={qty} onChange={(e) => { setQty(e.target.value); setDone(false) }} error={errors.stockQuantity} />
       {error && <p className={styles.fieldError} role="alert">{error}</p>}
+      {done && <p className={styles.hint} role="status">Saved.</p>}
       <div className={styles.toolbar}>
         <Button variant="secondary" onClick={save} disabled={busy} aria-label={`Save ${item.mangaTitle}`}>{busy ? 'Saving…' : 'Save'}</Button>
         <Button variant="quiet" onClick={() => run(() => removeFlashSaleItem(saleId, item.id), onRemove)} aria-label={`Remove ${item.mangaTitle}`}>Remove</Button>
@@ -116,27 +120,36 @@ function FlashSaleForm() {
   const saleId = Number(id)
   const editing = id !== undefined
   const navigate = useNavigate()
-  const handoff = useLocation().state
+  const location = useLocation()
+  const [handoff] = useState(() => location.state)
   const nextKey = useRef(0)
   const newRow = (over) => ({ mangaId: '', discountedPrice: '', stockQuantity: '', ...over, key: `r${nextKey.current++}` })
 
   const [values, setValues] = useState(EMPTY)
   const [errors, setErrors] = useState({})
-  const [rows, setRows] = useState(() => (handoff?.pendingRows?.map((r) => newRow(r)) ?? (editing ? [] : [newRow()])))
+  const [rows, setRows] = useState(() => (handoff?.pendingRows?.map((r) => newRow({ ...r, handed: true })) ?? (editing ? [] : [newRow()])))
   const [saved, setSaved] = useState([])
   const [manga, setManga] = useState([])
   const [serverError, setServerError] = useState(null)
   const [pending, setPending] = useState(false)
   const [loadState, setLoadState] = useState(editing ? 'loading' : 'ready')
   const [attempt, setAttempt] = useState(0)
+  const [mangaAttempt, setMangaAttempt] = useState(0)
+  const [mangaError, setMangaError] = useState(false)
   const [status, setStatus] = useState(null)
   const [notice, setNotice] = useState(null)
   const working = useRef(new Set())
 
   useEffect(() => {
     let active = true
-    listManga().then((list) => active && setManga(list ?? [])).catch(() => {})
+    setMangaError(false)
+    listManga().then((list) => active && setManga(list ?? [])).catch(() => active && setMangaError(true))
     return () => { active = false }
+  }, [mangaAttempt])
+
+  // The handoff is one-shot: drop it from history so reload/Back cannot re-seed saved rows.
+  useEffect(() => {
+    if (location.state) navigate(location.pathname, { replace: true, state: null })
   }, [])
 
   useEffect(() => {
@@ -237,7 +250,7 @@ function FlashSaleForm() {
       return
     }
     if (checked.length === 0) {
-      navigate(`/admin/flash-sales/${sale.id}`)
+      navigate(`/admin/flash-sales/${sale.id}`, { replace: true })
       return
     }
     try {
@@ -246,9 +259,10 @@ function FlashSaleForm() {
         discountedPrice: Number(r.discountedPrice.trim()),
         stockQuantity: Number(r.stockQuantity.trim()),
       })))
-      navigate(`/admin/flash-sales/${sale.id}`)
+      navigate(`/admin/flash-sales/${sale.id}`, { replace: true })
     } catch (error) {
       navigate(`/admin/flash-sales/${sale.id}`, {
+        replace: true,
         state: { pendingRows: checked.map(({ errors: _e, ...r }) => r), itemsError: error.message },
       })
     }
@@ -273,7 +287,10 @@ function FlashSaleForm() {
           <form className={styles.form} onSubmit={onSubmit} noValidate>
             {serverError && <Notice tone="error" title={editing ? "Couldn't save the flash sale" : "Couldn't create the flash sale"}>{serverError}</Notice>}
             {notice && <Notice title={notice} />}
-            {handoff?.itemsError && <Notice tone="error" title="The sale was created, but its items were not added">{handoff.itemsError}</Notice>}
+            {mangaError && (
+              <Notice tone="error" title="Couldn't load titles" action={<Button variant="secondary" onClick={() => setMangaAttempt((n) => n + 1)}>Try again</Button>} />
+            )}
+            {handoff?.itemsError && rows.some((r) => r.handed) && <Notice tone="error" title="The sale was created, but its items were not added">{handoff.itemsError}</Notice>}
             <Field label="Name" value={values.name} onChange={set('name')} error={errors.name} readOnly={ended} />
             <Field label="Start date" type="date" value={values.startDate} onChange={set('startDate')} error={errors.startDate} readOnly={ended} />
             <Field label="End date" type="date" value={values.endDate} onChange={set('endDate')} error={errors.endDate} readOnly={ended} />
@@ -304,7 +321,7 @@ function FlashSaleForm() {
             ))}
             {!ended && (
               <div className={styles.toolbar}>
-                <Button variant="secondary" disabled={pending} onClick={() => setRows((rs) => [...rs, newRow()])}>Add item</Button>
+                <Button variant="secondary" disabled={pending || mangaError} onClick={() => setRows((rs) => [...rs, newRow()])}>Add item</Button>
               </div>
             )}
             {!editing && (
@@ -313,10 +330,11 @@ function FlashSaleForm() {
                 <Button to="/admin/flash-sales" variant="secondary">Cancel</Button>
               </div>
             )}
-            {editable && (
+            {editing && (
               <div className={styles.toolbar}>
-                <Button type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save sale'}</Button>
-                <Button variant="secondary" disabled={pending} onClick={cancelSale}>Cancel sale</Button>
+                {editable && <Button type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save sale'}</Button>}
+                <Button to="/admin/flash-sales" variant="secondary">Flash sales</Button>
+                {editable && <Button variant="secondary" disabled={pending} onClick={cancelSale}>Cancel sale</Button>}
               </div>
             )}
           </form>
