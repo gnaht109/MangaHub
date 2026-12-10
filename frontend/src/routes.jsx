@@ -26,8 +26,8 @@ export default function AppRoutes() {
         <Route path="admin" element={<RequireAuth role="ADMIN"><AdminTitles /></RequireAuth>} />
         <Route path="admin/titles/new" element={<RequireAuth role="ADMIN"><AdminNewTitle /></RequireAuth>} />
         <Route path="admin/flash-sales" element={<RequireAuth role="ADMIN"><AdminFlashSales /></RequireAuth>} />
-        <Route path="admin/flash-sales/new" element={<RequireAuth role="ADMIN"><AdminFlashSaleForm key="new" /></RequireAuth>} />
-        <Route path="admin/flash-sales/:id" element={<RequireAuth role="ADMIN"><AdminFlashSaleForm key="edit" /></RequireAuth>} />
+        <Route path="admin/flash-sales/new" element={<RequireAuth role="ADMIN"><AdminFlashSaleForm /></RequireAuth>} />
+        <Route path="admin/flash-sales/:id" element={<RequireAuth role="ADMIN"><AdminFlashSaleForm /></RequireAuth>} />
         <Route path="flash-sale" element={<FlashSale />} />
         <Route path="cart" element={<RequireAuth><Cart /></RequireAuth>} />
         <Route path="*" element={<NotFound />} />

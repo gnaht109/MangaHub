@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderApp } from '../support/render.jsx'
 import { signInAs, customer, admin } from '../support/fixtures.js'
@@ -186,5 +186,51 @@ describe('Admin flash sale create flow against the backend contract', () => {
     expect(posts.map((c) => c.url)).toEqual(['/api/flash-sale', '/api/flash-sale/7/items'])
     expect(posts[0].body).toEqual({ name: 'Winter', startDate: '2026-12-02', endDate: '2026-12-09' })
     expect(posts[1].body).toEqual([{ mangaId: 1, discountedPrice: 30000, stockQuantity: 5 }])
+  })
+})
+
+describe('Admin flash sale edit flow against the backend contract', () => {
+  beforeEach(() => {
+    signInAs(admin)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 1, 12))
+  })
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
+
+  const sale = saleWith([saleItem({ id: 11, flashSaleId: 7 })], { id: 7, name: 'Winter', startDate: '2026-12-02', endDate: '2026-12-09', status: 'UPCOMING' })
+  const base = () => ({
+    'GET /api/manga': { body: ok([MANGA_1, MANGA_2]) },
+    'GET /api/cart': { body: ok(EMPTY_CART) },
+    'GET /api/flash-sale': { body: ok([sale]) },
+  })
+
+  it('PUTs and DELETEs an item', async () => {
+    backend = stubBackend({
+      ...base(),
+      'PUT /api/flash-sale/7/items/11': { body: ok(sale) },
+      'DELETE /api/flash-sale/7/items/11': { body: ok({ ...sale, items: [] }) },
+    })
+    renderApp('/admin/flash-sales/7')
+    const price = await screen.findByLabelText('Sale price (VND)')
+    await userEvent.clear(price)
+    await userEvent.type(price, '25000')
+    await userEvent.click(screen.getByRole('button', { name: 'Save One Piece, Vol. 1' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove One Piece, Vol. 1' }))
+    await waitFor(() => expect(backend.calls.some((c) => c.method === 'DELETE')).toBe(true))
+    const put = backend.calls.find((c) => c.method === 'PUT')
+    expect(put.url).toBe('/api/flash-sale/7/items/11')
+    expect(put.body).toEqual({ discountedPrice: 25000, stockQuantity: 5 })
+    expect(backend.calls.find((c) => c.method === 'DELETE').url).toBe('/api/flash-sale/7/items/11')
+  })
+
+  it('POSTs a cancel without a body', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    backend = stubBackend({ ...base(), 'POST /api/flash-sale/7/cancel': { body: ok(sale) } })
+    renderApp('/admin/flash-sales/7')
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel sale' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Admin · Flash sales' })).toBeTruthy()
+    const post = backend.calls.find((c) => c.method === 'POST')
+    expect(post.url).toBe('/api/flash-sale/7/cancel')
+    expect(post.body).toBeFalsy()
   })
 })

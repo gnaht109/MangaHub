@@ -1,13 +1,17 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, within, waitFor } from '@testing-library/react'
+import { MemoryRouter, Link } from 'react-router'
+import { AuthProvider } from '../../src/auth/AuthContext.jsx'
+import { CartProvider } from '../../src/cart/CartContext.jsx'
+import AppRoutes from '../../src/routes.jsx'
 import userEvent from '@testing-library/user-event'
 import { renderApp } from '../support/render.jsx'
 import { signInAs, customer, admin } from '../support/fixtures.js'
-import { listFlashSales, createFlashSale, addFlashSaleItems } from '../../src/lib/flashSale.js'
+import { listFlashSales, createFlashSale, addFlashSaleItems, updateFlashSale, updateFlashSaleItem, removeFlashSaleItem, cancelFlashSale } from '../../src/lib/flashSale.js'
 import { listManga } from '../../src/lib/manga.js'
 import { ApiError } from '../../src/lib/api.js'
 
-vi.mock('../../src/lib/flashSale.js', () => ({ listFlashSales: vi.fn(), createFlashSale: vi.fn(), addFlashSaleItems: vi.fn() }))
+vi.mock('../../src/lib/flashSale.js', () => ({ listFlashSales: vi.fn(), createFlashSale: vi.fn(), addFlashSaleItems: vi.fn(), updateFlashSale: vi.fn(), updateFlashSaleItem: vi.fn(), removeFlashSaleItem: vi.fn(), cancelFlashSale: vi.fn() }))
 vi.mock('../../src/lib/manga.js', () => ({ listManga: vi.fn(), getManga: vi.fn(), createManga: vi.fn() }))
 
 const item = (id, availableStock) => ({ id, mangaId: 'm1', mangaTitle: 'Monster', originalPrice: 50000, discountedPrice: 40000, stockQuantity: 10, availableStock })
@@ -232,5 +236,225 @@ describe('Admin flash sale create flow', () => {
     expect(screen.getAllByLabelText('Sale price (VND)').map((e) => e.value)).toEqual(['30000', '20000', '111'])
     expect(errors.mock.calls.filter((c) => String(c[0]).includes('same key'))).toEqual([])
     errors.mockRestore()
+  })
+})
+
+describe('Admin flash sale edit flow', () => {
+  const MANGA = [
+    { id: 1, title: 'One Piece', author: 'Oda', description: '', basePrice: 42000 },
+    { id: 2, title: 'Naruto', author: 'K', description: '', basePrice: 40000 },
+  ]
+  const saved = { id: 8, mangaId: 1, mangaTitle: 'One Piece', originalPrice: 42000, discountedPrice: 30000, stockQuantity: 5, availableStock: 5 }
+  const sale = (over) => ({ id: 7, name: 'Winter', startDate: '2026-12-02', endDate: '2027-12-09', status: 'UPCOMING', items: [saved], ...over })
+  const location = () => screen.getByTestId('location').textContent
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    listManga.mockResolvedValue(MANGA)
+    listFlashSales.mockResolvedValue([sale()])
+    signInAs(admin)
+  })
+
+  it('loads the sale, shows saved titles as text', async () => {
+    renderApp('/admin/flash-sales/7')
+    expect((await screen.findByLabelText('Name')).value).toBe('Winter')
+    expect(screen.getByLabelText('Start date').value).toBe('2026-12-02')
+    expect(screen.getByText('One Piece')).toBeTruthy()
+    expect(screen.queryByLabelText('Title')).toBeNull()
+    expect(screen.getByLabelText('Sale price (VND)').value).toBe('30000')
+    expect(screen.getByLabelText('Quantity').value).toBe('5')
+  })
+
+  it('saves the sale fields', async () => {
+    updateFlashSale.mockResolvedValue(sale())
+    renderApp('/admin/flash-sales/7')
+    const name = await screen.findByLabelText('Name')
+    await userEvent.clear(name)
+    await userEvent.type(name, ' Summer ')
+    await userEvent.click(screen.getByRole('button', { name: 'Save sale' }))
+    expect(await screen.findByText('Sale saved.')).toBeTruthy()
+    expect(updateFlashSale).toHaveBeenCalledWith(7, { name: 'Summer', startDate: '2026-12-02', endDate: '2027-12-09' })
+  })
+
+  it('saves a changed saved item and shows a rejection on that row only', async () => {
+    listFlashSales.mockResolvedValue([sale({ items: [saved, { ...saved, id: 9, mangaId: 2, mangaTitle: 'Naruto', originalPrice: 40000 }] })])
+    updateFlashSaleItem.mockResolvedValueOnce(sale()).mockRejectedValueOnce(new ApiError(409, 'Cannot go below sold units.'))
+    renderApp('/admin/flash-sales/7')
+    await screen.findByText('Naruto')
+    const prices = screen.getAllByLabelText('Sale price (VND)')
+    await userEvent.clear(prices[0])
+    await userEvent.type(prices[0], '25000')
+    await userEvent.click(screen.getByRole('button', { name: 'Save One Piece' }))
+    await waitFor(() => expect(updateFlashSaleItem).toHaveBeenCalledWith(7, 8, { discountedPrice: 25000, stockQuantity: 5 }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save Naruto' }))
+    expect(await screen.findByText('Cannot go below sold units.')).toBeTruthy()
+    expect(screen.getAllByText('Cannot go below sold units.')).toHaveLength(1)
+    expect(screen.getAllByLabelText('Sale price (VND)')[0].value).toBe('25000')
+  })
+
+  it('validates a saved item before the request (quantity 0 is allowed)', async () => {
+    renderApp('/admin/flash-sales/7')
+    const price = await screen.findByLabelText('Sale price (VND)')
+    await userEvent.clear(price)
+    await userEvent.click(screen.getByRole('button', { name: 'Save One Piece' }))
+    expect(screen.getByText('Price is required')).toBeTruthy()
+    expect(updateFlashSaleItem).not.toHaveBeenCalled()
+    await userEvent.type(price, '25000')
+    const qty = screen.getByLabelText('Quantity')
+    await userEvent.clear(qty)
+    await userEvent.type(qty, '0')
+    updateFlashSaleItem.mockResolvedValue(sale())
+    await userEvent.click(screen.getByRole('button', { name: 'Save One Piece' }))
+    await waitFor(() => expect(updateFlashSaleItem).toHaveBeenCalledWith(7, 8, { discountedPrice: 25000, stockQuantity: 0 }))
+  })
+
+  it('ignores a second click while a row is saving', async () => {
+    updateFlashSaleItem.mockReturnValue(new Promise(() => {}))
+    renderApp('/admin/flash-sales/7')
+    await screen.findByLabelText('Name')
+    const save = screen.getByRole('button', { name: 'Save One Piece' })
+    await userEvent.click(save)
+    await userEvent.click(save)
+    expect(updateFlashSaleItem).toHaveBeenCalledTimes(1)
+    expect(save.disabled).toBe(true)
+  })
+
+  it('adds a new row and turns it into a saved row', async () => {
+    addFlashSaleItems.mockResolvedValue(sale({ items: [saved, { id: 9, mangaId: 2, mangaTitle: 'Naruto', originalPrice: 40000, discountedPrice: 20000, stockQuantity: 3, availableStock: 3 }] }))
+    renderApp('/admin/flash-sales/7')
+    await screen.findByLabelText('Name')
+    await userEvent.click(screen.getByRole('button', { name: 'Add item' }))
+    await screen.findByRole('option', { name: 'Naruto' })
+    await userEvent.selectOptions(screen.getByLabelText('Title'), 'Naruto')
+    await userEvent.type(screen.getAllByLabelText('Sale price (VND)')[1], '20000')
+    await userEvent.type(screen.getAllByLabelText('Quantity')[1], '3')
+    await userEvent.click(screen.getByRole('button', { name: 'Save item 1' }))
+    expect(await screen.findByRole('button', { name: 'Save Naruto' })).toBeTruthy()
+    expect(addFlashSaleItems).toHaveBeenCalledWith(7, [{ mangaId: 2, discountedPrice: 20000, stockQuantity: 3 }])
+    expect(screen.queryByLabelText('Title')).toBeNull()
+    // saved row now keeps its server id
+    updateFlashSaleItem.mockResolvedValue(sale())
+    await userEvent.click(screen.getByRole('button', { name: 'Save Naruto' }))
+    await waitFor(() => expect(updateFlashSaleItem).toHaveBeenCalledWith(7, 9, { discountedPrice: 20000, stockQuantity: 3 }))
+  })
+
+  it('shows an add failure on the new row and keeps it', async () => {
+    addFlashSaleItems.mockRejectedValue(new ApiError(409, 'This item has already been added.'))
+    renderApp('/admin/flash-sales/7')
+    await screen.findByLabelText('Name')
+    await userEvent.click(screen.getByRole('button', { name: 'Add item' }))
+    await userEvent.selectOptions(await screen.findByLabelText('Title'), 'Naruto')
+    await userEvent.type(screen.getAllByLabelText('Sale price (VND)')[1], '20000')
+    await userEvent.type(screen.getAllByLabelText('Quantity')[1], '3')
+    await userEvent.click(screen.getByRole('button', { name: 'Save item 1' }))
+    expect(await screen.findByText('This item has already been added.')).toBeTruthy()
+    expect(screen.getByLabelText('Title').value).toBe('2')
+  })
+
+  it('removes a saved row through the API and an unsaved row locally', async () => {
+    removeFlashSaleItem.mockResolvedValue(sale({ items: [] }))
+    renderApp('/admin/flash-sales/7')
+    await screen.findByLabelText('Name')
+    await userEvent.click(screen.getByRole('button', { name: 'Add item' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Remove item 1' }))
+    expect(removeFlashSaleItem).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove One Piece' }))
+    await waitFor(() => expect(screen.queryByText('One Piece')).toBeNull())
+    expect(removeFlashSaleItem).toHaveBeenCalledWith(7, 8)
+  })
+
+  it('keeps a saved row when removing it fails', async () => {
+    removeFlashSaleItem.mockRejectedValue(new ApiError(409, 'Item already has orders.'))
+    renderApp('/admin/flash-sales/7')
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove One Piece' }))
+    expect(await screen.findByText('Item already has orders.')).toBeTruthy()
+    expect(screen.getByText('One Piece')).toBeTruthy()
+  })
+
+  it('excludes saved titles from the new row picker', async () => {
+    renderApp('/admin/flash-sales/7')
+    await screen.findByLabelText('Name')
+    await userEvent.click(screen.getByRole('button', { name: 'Add item' }))
+    const select = await screen.findByLabelText('Title')
+    await screen.findByRole('option', { name: 'Naruto' })
+    expect(within(select).queryByRole('option', { name: 'One Piece' })).toBeNull()
+  })
+
+  describe('cancel', () => {
+    let confirm
+    beforeEach(() => { confirm = vi.spyOn(window, 'confirm') })
+    afterEach(() => confirm.mockRestore())
+
+    it('does nothing when the confirmation is declined', async () => {
+      confirm.mockReturnValue(false)
+      renderApp('/admin/flash-sales/7')
+      await userEvent.click(await screen.findByRole('button', { name: 'Cancel sale' }))
+      expect(cancelFlashSale).not.toHaveBeenCalled()
+      expect(location()).toBe('/admin/flash-sales/7')
+    })
+
+    it('cancels, goes to the list and explains the store caveat', async () => {
+      confirm.mockReturnValue(true)
+      cancelFlashSale.mockResolvedValue(sale())
+      renderApp('/admin/flash-sales/7')
+      await userEvent.click(await screen.findByRole('button', { name: 'Cancel sale' }))
+      expect(await screen.findByRole('heading', { level: 1, name: 'Admin · Flash sales' })).toBeTruthy()
+      expect(cancelFlashSale).toHaveBeenCalledWith(7)
+      expect(location()).toBe('/admin/flash-sales')
+      expect(screen.getByText(/may still show the sale/)).toBeTruthy()
+    })
+
+    it('shows a cancel failure on the page', async () => {
+      confirm.mockReturnValue(true)
+      cancelFlashSale.mockRejectedValue(new ApiError(409, 'Cannot cancel.'))
+      renderApp('/admin/flash-sales/7')
+      await userEvent.click(await screen.findByRole('button', { name: 'Cancel sale' }))
+      expect(await screen.findByText('Cannot cancel.')).toBeTruthy()
+      expect(location()).toBe('/admin/flash-sales/7')
+    })
+  })
+
+  it('is read-only for an ended sale', async () => {
+    listFlashSales.mockResolvedValue([sale({ status: 'ENDED' })])
+    renderApp('/admin/flash-sales/7')
+    await screen.findByText(/One Piece/)
+    for (const name of ['Save sale', 'Add item', 'Cancel sale']) expect(screen.queryByRole('button', { name })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^(Save|Remove)/ })).toBeNull()
+  })
+
+  it('reports an unknown sale', async () => {
+    renderApp('/admin/flash-sales/999')
+    expect(await screen.findByText('Flash sale not found')).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Flash sales/ }).getAttribute('href')).toBe('/admin/flash-sales')
+    expect(screen.queryByLabelText('Name')).toBeNull()
+  })
+
+  it('offers only Try again when the sale cannot be loaded', async () => {
+    listFlashSales.mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce([sale()])
+    renderApp('/admin/flash-sales/7')
+    expect(await screen.findByText('boom')).toBeTruthy()
+    expect(screen.queryByLabelText('Name')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add item' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect((await screen.findByLabelText('Name')).value).toBe('Winter')
+  })
+
+  it('reloads when the route id changes', async () => {
+    listFlashSales.mockResolvedValue([sale(), sale({ id: 8, name: 'Spring', items: [] })])
+    render(
+      <AuthProvider>
+        <CartProvider>
+          <MemoryRouter initialEntries={['/admin/flash-sales/7']}>
+            <AppRoutes />
+            <Link to="/admin/flash-sales/8">go to 8</Link>
+          </MemoryRouter>
+        </CartProvider>
+      </AuthProvider>,
+    )
+    expect((await screen.findByLabelText('Name')).value).toBe('Winter')
+    await userEvent.type(screen.getByLabelText('Name'), ' edited')
+    await userEvent.click(screen.getByRole('link', { name: 'go to 8' }))
+    await waitFor(() => expect(screen.getByLabelText('Name').value).toBe('Spring'))
+    expect(screen.queryByText('One Piece')).toBeNull()
   })
 })

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { listFlashSales } from '../lib/flashSale.js'
 import PageTitle from '../components/PageTitle.jsx'
 import Button from '../components/Button.jsx'
@@ -10,6 +10,7 @@ const STATUS = { ACTIVE: 'Active', UPCOMING: 'Upcoming', ENDED: 'Ended' }
 const stockLeft = (sale) => sale.items.reduce((sum, i) => sum + Math.max(0, i.availableStock), 0)
 
 export default function AdminFlashSales() {
+  const notice = useLocation().state?.notice
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState({ status: 'loading', items: [], error: null })
 
@@ -26,6 +27,7 @@ export default function AdminFlashSales() {
     <>
       <PageTitle>Admin · Flash sales</PageTitle>
       <div className={`page ${styles.body}`}>
+        {notice && <Notice title={notice} />}
         <div className={styles.toolbar}>
           <Button to="/admin/flash-sales/new">New flash sale</Button>
         </div>
