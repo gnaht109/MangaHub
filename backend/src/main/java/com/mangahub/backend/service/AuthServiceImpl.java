@@ -4,6 +4,8 @@ import com.mangahub.backend.repository.UserRepository;
 import com.mangahub.backend.security.CustomUserDetailsService;
 import com.mangahub.backend.security.JwtService;
 import jakarta.transaction.Transactional;
+
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -43,7 +45,12 @@ public class AuthServiceImpl implements AuthService{
                     .role(UserRole.CUSTOMER)
                     .build();
 
-        User saved = userRepository.save(user);
+        User saved;
+        try {
+            saved = userRepository.saveAndFlush(user);   // flush now so the violation surfaces here
+        } catch (DataIntegrityViolationException e) {
+            throw new AppException(ErrorCode.EMAIL_ALREADY_EXISTS);   // safe: we leave the method anyway
+        }
 
         UserDetails userDetails = userDetailsService.loadUserByUsername(saved.getEmail());
         String token = jwtService.generateToken(userDetails);

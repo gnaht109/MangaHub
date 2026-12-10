@@ -230,21 +230,27 @@ public class FlashSaleService {
         }
 
         // add mangas
-        for(AddFlashSaleItemRequest item : items) {
+        Map<Long, FlashSaleItem> existingByManga = flashSale.getItems().stream()
+        .collect(Collectors.toMap(i -> i.getManga().getId(), Function.identity()));
+
+        for (AddFlashSaleItemRequest item : items) {
             Manga manga = mangaById.get(item.getMangaId());
 
-            // discounted price must be lower than base price
-            if(item.getDiscountedPrice().compareTo(manga.getBasePrice()) >= 0) {
+            if (item.getDiscountedPrice().compareTo(manga.getBasePrice()) >= 0) {
                 throw new AppException(ErrorCode.INVALID_DISCOUNTED_PRICE);
             }
 
-            FlashSaleItem flashSaleItem = mapper.toEntityFlashSaleItem(item);
-            flashSaleItem.setManga(manga);
-            flashSaleItem.setFlashSale(flashSale);
-
-            // cascade = ALL saves the items with the sale
-            flashSale.getItems().add(flashSaleItem);
-        }  
+            FlashSaleItem existing = existingByManga.get(manga.getId());
+            if (existing != null) {
+                existing.setStockQuantity(existing.getStockQuantity() + item.getStockQuantity());
+                existing.setDiscountedPrice(item.getDiscountedPrice());   // business choice: or reject a different price
+            } else {
+                FlashSaleItem flashSaleItem = mapper.toEntityFlashSaleItem(item);
+                flashSaleItem.setManga(manga);
+                flashSaleItem.setFlashSale(flashSale);
+                flashSale.getItems().add(flashSaleItem);
+            }
+        }
 
         FlashSale saved = flashSaleRepository.saveAndFlush(flashSale);
 
