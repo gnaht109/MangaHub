@@ -49,7 +49,7 @@ export default function AdminFlashSaleForm() {
   const navigate = useNavigate()
   const handoff = useLocation().state
   const nextKey = useRef(0)
-  const newRow = (over) => ({ key: `r${nextKey.current++}`, mangaId: '', discountedPrice: '', stockQuantity: '', ...over })
+  const newRow = (over) => ({ mangaId: '', discountedPrice: '', stockQuantity: '', ...over, key: `r${nextKey.current++}` })
 
   const [values, setValues] = useState(EMPTY)
   const [errors, setErrors] = useState({})
