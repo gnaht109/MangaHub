@@ -12,10 +12,12 @@ import styles from './Admin.module.css'
 
 const EMPTY = { name: '', startDate: '', endDate: '' }
 
-function PendingRow({ row, index, manga, onChange, onRemove, disabled }) {
+function PendingRow({ row, index, manga, taken, onChange, onRemove, disabled }) {
   const selectId = useId()
   const errorId = `${selectId}-error`
   const errors = row.errors ?? {}
+  const chosen = manga.find((m) => String(m.id) === String(row.mangaId))
+  const options = manga.filter((m) => m === chosen || !taken.has(String(m.id)))
   return (
     <fieldset className={styles.itemRow} disabled={disabled}>
       <legend>Item {index + 1}</legend>
@@ -29,11 +31,12 @@ function PendingRow({ row, index, manga, onChange, onRemove, disabled }) {
           aria-describedby={errors.mangaId ? errorId : undefined}
         >
           <option value="">Choose a title</option>
-          {manga.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
+          {options.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
         </select>
         {errors.mangaId && <p id={errorId} className={styles.fieldError}>{errors.mangaId}</p>}
       </div>
       <Field label="Sale price (VND)" inputMode="numeric" value={row.discountedPrice} onChange={(e) => onChange({ discountedPrice: e.target.value })} error={errors.discountedPrice} />
+      {chosen && <p className={styles.hint}>Base price {formatPrice(chosen.basePrice)}</p>}
       <Field label="Quantity" inputMode="numeric" value={row.stockQuantity} onChange={(e) => onChange({ stockQuantity: e.target.value })} error={errors.stockQuantity} />
       <Button variant="quiet" onClick={onRemove} aria-label={`Remove item ${index + 1}`}>Remove</Button>
     </fieldset>
@@ -50,7 +53,7 @@ export default function AdminFlashSaleForm() {
 
   const [values, setValues] = useState(EMPTY)
   const [errors, setErrors] = useState({})
-  const [rows, setRows] = useState(() => (handoff?.pendingRows ?? (editing ? [] : [newRow()])))
+  const [rows, setRows] = useState(() => (handoff?.pendingRows?.map((r) => newRow(r)) ?? (editing ? [] : [newRow()])))
   const [saved, setSaved] = useState([])
   const [manga, setManga] = useState([])
   const [serverError, setServerError] = useState(null)
@@ -143,6 +146,7 @@ export default function AdminFlashSaleForm() {
                 row={row}
                 index={i}
                 manga={manga}
+                taken={new Set([...saved.map((i) => String(i.mangaId)), ...rows.filter((r) => r !== row).map((r) => String(r.mangaId))])}
                 disabled={pending}
                 onChange={(patch) => patchRow(row.key, patch)}
                 onRemove={() => setRows((rs) => rs.filter((r) => r.key !== row.key))}
