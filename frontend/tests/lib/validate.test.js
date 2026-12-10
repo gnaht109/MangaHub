@@ -26,6 +26,7 @@ describe('validate', () => {
     expect(validateFlashSale({ name: '', startDate: '', endDate: '' }, today)).toEqual({
       name: 'Name is required', startDate: 'Start date is required', endDate: 'End date is required',
     })
+    expect(validateFlashSale({ ...ok, name: '   ' }, today).name).toBe('Name is required')
     expect(validateFlashSale({ ...ok, name: 'x'.repeat(51) }, today).name).toBe('Name must be 50 characters or fewer')
     expect(validateFlashSale({ ...ok, startDate: '2026-12-12', endDate: '2026-12-11' }, today).endDate)
       .toBe('End date must be on or after the start date')

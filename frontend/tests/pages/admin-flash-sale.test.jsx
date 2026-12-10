@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, within, waitFor } from '@testing-library/react'
-import { MemoryRouter, Link, useLocation } from 'react-router'
+import { render, screen, within, waitFor, fireEvent } from '@testing-library/react'
+import { MemoryRouter, Link, useLocation, useNavigate } from 'react-router'
 import { AuthProvider } from '../../src/auth/AuthContext.jsx'
 import { CartProvider } from '../../src/cart/CartContext.jsx'
 import AppRoutes from '../../src/routes.jsx'
@@ -64,6 +64,20 @@ describe('Admin flash sales', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeTruthy()
   })
 
+  it.each(['/admin/flash-sales/new', '/admin/flash-sales/7'])('blocks customers on %s', (path) => {
+    signInAs(customer)
+    renderApp(path)
+    expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeTruthy()
+  })
+
+  it('says so when there are no sales yet', async () => {
+    listFlashSales.mockResolvedValue([])
+    signInAs(admin)
+    renderApp('/admin/flash-sales')
+    expect(await screen.findByText('No flash sales yet.')).toBeTruthy()
+    expect(screen.queryByRole('table')).toBeNull()
+  })
+
   it('shows an error and retries', async () => {
     listFlashSales.mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce(sales)
     signInAs(admin)
@@ -120,6 +134,40 @@ describe('Admin flash sale create flow', () => {
     expect(createFlashSale).toHaveBeenCalledWith({ name: 'Winter', startDate: tomorrow(), endDate: later() })
     expect(addFlashSaleItems).toHaveBeenCalledWith(7, [{ mangaId: 1, discountedPrice: 30000, stockQuantity: 5 }])
     expect(location()).toBe('/admin/flash-sales/7')
+  })
+
+  it('does not create the sale while an item row is invalid', async () => {
+    renderApp('/admin/flash-sales/new')
+    await fillSale()
+    await screen.findByRole('option', { name: 'One Piece' })
+    await userEvent.selectOptions(screen.getByLabelText('Title'), 'One Piece')
+    await userEvent.click(screen.getByRole('button', { name: 'Create sale' }))
+    expect(screen.getByText('Price is required')).toBeTruthy()
+    expect(createFlashSale).not.toHaveBeenCalled()
+  })
+
+  it('replaces the new-sale page in history, so Back goes to the list', async () => {
+    createFlashSale.mockResolvedValue({ id: 7, items: [] })
+    addFlashSaleItems.mockResolvedValue({ id: 7, items: [] })
+    function Back() { const navigate = useNavigate(); return <button type="button" onClick={() => navigate(-1)}>back</button> }
+    function Where() { return <p data-testid="where">{useLocation().pathname}</p> }
+    render(
+      <AuthProvider>
+        <CartProvider>
+          <MemoryRouter initialEntries={['/admin/flash-sales', '/admin/flash-sales/new']} initialIndex={1}>
+            <AppRoutes />
+            <Back />
+            <Where />
+          </MemoryRouter>
+        </CartProvider>
+      </AuthProvider>,
+    )
+    await fillSale()
+    await fillRow()
+    await userEvent.click(screen.getByRole('button', { name: 'Create sale' }))
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/admin/flash-sales/7'))
+    await userEvent.click(screen.getByRole('button', { name: 'back' }))
+    expect(screen.getByTestId('where').textContent).toBe('/admin/flash-sales')
   })
 
   it('creates a sale with no rows without calling the items endpoint', async () => {
@@ -279,6 +327,18 @@ describe('Admin flash sale edit flow', () => {
     expect((await screen.findByRole('status')).textContent).toBe('Saved.')
     await userEvent.type(screen.getByLabelText('Quantity'), '1')
     expect(screen.queryByRole('status')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Save One Piece' }))
+    await screen.findByRole('status')
+    await userEvent.type(screen.getByLabelText('Sale price (VND)'), '0')
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('stops Enter in a row input from reaching the sale form', async () => {
+    updateFlashSaleItem.mockResolvedValue(sale())
+    renderApp('/admin/flash-sales/7')
+    const price = await screen.findByLabelText('Sale price (VND)')
+    // false = the keydown was default-prevented, so the browser will not submit the form
+    expect(fireEvent.keyDown(price, { key: 'Enter' })).toBe(false)
   })
 
   it('links back to the flash sale list', async () => {
@@ -539,8 +599,11 @@ describe('Admin flash sale edit flow', () => {
     )
     expect((await screen.findByLabelText('Name')).value).toBe('Winter')
     await userEvent.type(screen.getByLabelText('Name'), ' edited')
+    await userEvent.click(screen.getByRole('button', { name: 'Add item' }))
+    expect(screen.getByLabelText('Title')).toBeTruthy()
     await userEvent.click(screen.getByRole('link', { name: 'go to 8' }))
     await waitFor(() => expect(screen.getByLabelText('Name').value).toBe('Spring'))
     expect(screen.queryByText('One Piece')).toBeNull()
+    expect(screen.queryByLabelText('Title')).toBeNull()
   })
 })
