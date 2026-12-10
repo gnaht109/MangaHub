@@ -319,6 +319,29 @@ describe('Admin flash sale edit flow', () => {
     expect(save.disabled).toBe(true)
   })
 
+  it('Enter in a saved row saves that row, not the sale', async () => {
+    updateFlashSaleItem.mockResolvedValue(sale())
+    renderApp('/admin/flash-sales/7')
+    const price = await screen.findByLabelText('Sale price (VND)')
+    await userEvent.clear(price)
+    await userEvent.type(price, '25000{enter}')
+    await waitFor(() => expect(updateFlashSaleItem).toHaveBeenCalledWith(7, 8, { discountedPrice: 25000, stockQuantity: 5 }))
+    expect(updateFlashSale).not.toHaveBeenCalled()
+    expect(screen.queryByText('Sale saved.')).toBeNull()
+  })
+
+  it('Enter in a new row adds that row, not the sale', async () => {
+    addFlashSaleItems.mockResolvedValue(sale({ items: [saved, { id: 9, mangaId: 2, mangaTitle: 'Naruto', originalPrice: 40000, discountedPrice: 20000, stockQuantity: 3, availableStock: 3 }] }))
+    renderApp('/admin/flash-sales/7')
+    await screen.findByLabelText('Name')
+    await userEvent.click(screen.getByRole('button', { name: 'Add item' }))
+    await userEvent.selectOptions(await screen.findByLabelText('Title'), 'Naruto')
+    await userEvent.type(screen.getAllByLabelText('Sale price (VND)')[1], '20000')
+    await userEvent.type(screen.getAllByLabelText('Quantity')[1], '3{enter}')
+    await waitFor(() => expect(addFlashSaleItems).toHaveBeenCalledWith(7, [{ mangaId: 2, discountedPrice: 20000, stockQuantity: 3 }]))
+    expect(updateFlashSale).not.toHaveBeenCalled()
+  })
+
   it('adds a new row and turns it into a saved row', async () => {
     addFlashSaleItems.mockResolvedValue(sale({ items: [saved, { id: 9, mangaId: 2, mangaTitle: 'Naruto', originalPrice: 40000, discountedPrice: 20000, stockQuantity: 3, availableStock: 3 }] }))
     renderApp('/admin/flash-sales/7')

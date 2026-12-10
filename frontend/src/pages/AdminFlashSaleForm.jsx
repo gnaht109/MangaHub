@@ -10,6 +10,11 @@ import Button from '../components/Button.jsx'
 import Notice from '../components/Notice.jsx'
 import styles from './Admin.module.css'
 
+// Enter in a row input saves that row, never the surrounding sale form.
+const saveOnEnter = (save) => (event) => {
+  if (event.key === 'Enter' && event.target.tagName === 'INPUT') { event.preventDefault(); save() }
+}
+
 const EMPTY = { name: '', startDate: '', endDate: '' }
 
 function PendingRow({ row, index, manga, taken, onChange, onRemove, onSave, disabled }) {
@@ -19,7 +24,7 @@ function PendingRow({ row, index, manga, taken, onChange, onRemove, onSave, disa
   const chosen = manga.find((m) => String(m.id) === String(row.mangaId))
   const options = manga.filter((m) => m === chosen || !taken.has(String(m.id)))
   return (
-    <fieldset className={styles.itemRow} disabled={disabled}>
+    <fieldset className={styles.itemRow} disabled={disabled} onKeyDown={onSave ? saveOnEnter(onSave) : undefined}>
       <legend>Item {index + 1}</legend>
       <div className={styles.selectField}>
         <label htmlFor={selectId}>Title</label>
@@ -83,7 +88,7 @@ function SavedRow({ saleId, item, onSave, onRemove, disabled }) {
   }
 
   return (
-    <fieldset className={styles.itemRow} disabled={disabled || busy}>
+    <fieldset className={styles.itemRow} disabled={disabled || busy} onKeyDown={saveOnEnter(save)}>
       <legend>{item.mangaTitle}</legend>
       <Field label="Sale price (VND)" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} error={errors.discountedPrice} />
       <p className={styles.hint}>Base price {formatPrice(item.originalPrice)}</p>
