@@ -12,6 +12,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import com.mangahub.backend.dto.response.ApiResponse;
+import org.springframework.security.core.AuthenticationException;
+import io.jsonwebtoken.JwtException;
 import lombok.extern.slf4j.Slf4j;
 
 
@@ -92,6 +94,16 @@ public class GlobalExceptionHandler{
                 ApiResponse.<Void>builder()
                         .code(409)
                         .message("Someone else changed this at the same time. Please try again.")
+                        .build());
+    }
+
+    @ExceptionHandler({JwtException.class, AuthenticationException.class})
+    ResponseEntity<ApiResponse<Void>> handlingAuth(Exception ex) {
+        ErrorCode errorCode = ErrorCode.UNAUTHORIZED;
+        return ResponseEntity.status(errorCode.getStatusCode()).body(
+                ApiResponse.<Void>builder()
+                        .code(errorCode.getCode())
+                        .message(errorCode.getMessage())
                         .build());
     }
 

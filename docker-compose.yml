@@ -20,6 +20,8 @@ services:
       db:
         condition: service_healthy
     environment:
+      APP_ADMIN_EMAIL: ${APP_ADMIN_EMAIL:-}
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:-}
       SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/mangahub?useSSL=false&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: mangahub
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
