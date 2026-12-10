@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderApp } from '../support/render.jsx'
-import { signInAs, customer } from '../support/fixtures.js'
+import { signInAs, customer, admin } from '../support/fixtures.js'
 
 // Real pages, real lib/* and request(); only fetch is stubbed. Bodies are copied from the
 // live backend on 2026-12-01, so a wrong path or field name fails here even when the
@@ -151,5 +151,40 @@ describe('Catalog and Flash Sale against the backend contract', () => {
       expect(screen.getByText('7 days left')).toBeTruthy()
       expect(within(screen.getByRole('link', { name: /One Piece/ })).getByText('4 left')).toBeTruthy()
     })
+  })
+})
+
+describe('Admin flash sale create flow against the backend contract', () => {
+  beforeEach(() => {
+    signInAs(admin)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 1, 12))
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('create: POSTs the sale, then its items, then lands on the edit page', async () => {
+    const created = saleWith([], { id: 7, name: 'Winter', startDate: '2026-12-02', endDate: '2026-12-09', status: 'UPCOMING' })
+    const withItem = { ...created, items: [saleItem({ id: 11, flashSaleId: 7 })] }
+    backend = stubBackend({
+      'GET /api/manga': { body: ok([MANGA_1, MANGA_2]) },
+      'GET /api/cart': { body: ok(EMPTY_CART) },
+      'GET /api/flash-sale': { body: ok([withItem]) },
+      'POST /api/flash-sale': { status: 201, body: ok(created) },
+      'POST /api/flash-sale/7/items': { status: 201, body: ok(withItem) },
+    })
+    renderApp('/admin/flash-sales/new')
+    await userEvent.type(await screen.findByLabelText('Name'), ' Winter ')
+    await userEvent.type(screen.getByLabelText('Start date'), '2026-12-02')
+    await userEvent.type(screen.getByLabelText('End date'), '2026-12-09')
+    await screen.findByRole('option', { name: 'One Piece, Vol. 1' })
+    await userEvent.selectOptions(screen.getByLabelText('Title'), 'One Piece, Vol. 1')
+    await userEvent.type(screen.getByLabelText('Sale price (VND)'), '30000')
+    await userEvent.type(screen.getByLabelText('Quantity'), '5')
+    await userEvent.click(screen.getByRole('button', { name: 'Create sale' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Admin · Edit flash sale' })).toBeTruthy()
+    const posts = backend.calls.filter((c) => c.method === 'POST')
+    expect(posts.map((c) => c.url)).toEqual(['/api/flash-sale', '/api/flash-sale/7/items'])
+    expect(posts[0].body).toEqual({ name: 'Winter', startDate: '2026-12-02', endDate: '2026-12-09' })
+    expect(posts[1].body).toEqual([{ mangaId: 1, discountedPrice: 30000, stockQuantity: 5 }])
   })
 })

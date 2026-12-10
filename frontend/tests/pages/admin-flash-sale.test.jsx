@@ -3,10 +3,11 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderApp } from '../support/render.jsx'
 import { signInAs, customer, admin } from '../support/fixtures.js'
-import { listFlashSales } from '../../src/lib/flashSale.js'
+import { listFlashSales, createFlashSale, addFlashSaleItems } from '../../src/lib/flashSale.js'
 import { listManga } from '../../src/lib/manga.js'
+import { ApiError } from '../../src/lib/api.js'
 
-vi.mock('../../src/lib/flashSale.js', () => ({ listFlashSales: vi.fn() }))
+vi.mock('../../src/lib/flashSale.js', () => ({ listFlashSales: vi.fn(), createFlashSale: vi.fn(), addFlashSaleItems: vi.fn() }))
 vi.mock('../../src/lib/manga.js', () => ({ listManga: vi.fn(), getManga: vi.fn(), createManga: vi.fn() }))
 
 const item = (id, availableStock) => ({ id, mangaId: 'm1', mangaTitle: 'Monster', originalPrice: 50000, discountedPrice: 40000, stockQuantity: 10, availableStock })
@@ -67,5 +68,101 @@ describe('Admin flash sales', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('table')).toBeTruthy()
     expect(listFlashSales).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('Admin flash sale create flow', () => {
+  const MANGA = [{ id: 1, title: 'One Piece', author: 'Oda', description: '', basePrice: 42000 }]
+  const tomorrow = () => { const d = new Date(Date.now() + 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+  const later = () => { const d = new Date(Date.now() + 5 * 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+  const location = () => screen.getByTestId('location').textContent
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    listManga.mockResolvedValue(MANGA)
+    listFlashSales.mockResolvedValue([{ id: 7, name: 'Winter', startDate: tomorrow(), endDate: later(), status: 'UPCOMING', items: [] }])
+    signInAs(admin)
+  })
+
+  async function fillSale(name = 'Winter') {
+    await userEvent.type(await screen.findByLabelText('Name'), name)
+    await userEvent.type(screen.getByLabelText('Start date'), tomorrow())
+    await userEvent.type(screen.getByLabelText('End date'), later())
+  }
+  async function fillRow() {
+    await screen.findByRole('option', { name: 'One Piece' })
+    await userEvent.selectOptions(screen.getByLabelText('Title'), 'One Piece')
+    await userEvent.type(screen.getByLabelText('Sale price (VND)'), '30000')
+    await userEvent.type(screen.getByLabelText('Quantity'), '5')
+  }
+
+  it('validates before any request', async () => {
+    renderApp('/admin/flash-sales/new')
+    expect(screen.getByRole('heading', { level: 1, name: 'Admin · New flash sale' })).toBeTruthy()
+    await userEvent.click(await screen.findByRole('button', { name: 'Create sale' }))
+    expect(screen.getByText('Name is required')).toBeTruthy()
+    expect(createFlashSale).not.toHaveBeenCalled()
+  })
+
+  it('creates the sale, then adds the items, then opens the edit page', async () => {
+    createFlashSale.mockResolvedValue({ id: 7, items: [] })
+    addFlashSaleItems.mockResolvedValue({ id: 7, items: [] })
+    renderApp('/admin/flash-sales/new')
+    await fillSale()
+    await fillRow()
+    await userEvent.click(screen.getByRole('button', { name: 'Create sale' }))
+    await screen.findByRole('heading', { level: 1, name: 'Admin · Edit flash sale' })
+    expect(createFlashSale).toHaveBeenCalledTimes(1)
+    expect(createFlashSale).toHaveBeenCalledWith({ name: 'Winter', startDate: tomorrow(), endDate: later() })
+    expect(addFlashSaleItems).toHaveBeenCalledWith(7, [{ mangaId: 1, discountedPrice: 30000, stockQuantity: 5 }])
+    expect(location()).toBe('/admin/flash-sales/7')
+  })
+
+  it('creates a sale with no rows without calling the items endpoint', async () => {
+    createFlashSale.mockResolvedValue({ id: 7, items: [] })
+    renderApp('/admin/flash-sales/new')
+    await fillSale()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove item 1' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Create sale' }))
+    await screen.findByRole('heading', { name: 'Admin · Edit flash sale' })
+    expect(addFlashSaleItems).not.toHaveBeenCalled()
+    expect(location()).toBe('/admin/flash-sales/7')
+  })
+
+  it('ignores a second click while creating', async () => {
+    createFlashSale.mockReturnValue(new Promise(() => {}))
+    renderApp('/admin/flash-sales/new')
+    await fillSale()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove item 1' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Create sale' }))
+    const busy = screen.getByRole('button', { name: 'Creating…' })
+    expect(busy.disabled).toBe(true)
+    await userEvent.click(busy)
+    expect(createFlashSale).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the rows on the edit page when adding items fails', async () => {
+    createFlashSale.mockResolvedValue({ id: 7, items: [] })
+    addFlashSaleItems.mockRejectedValue(new ApiError(409, 'This item has already been added.'))
+    renderApp('/admin/flash-sales/new')
+    await fillSale()
+    await fillRow()
+    await userEvent.click(screen.getByRole('button', { name: 'Create sale' }))
+    expect(await screen.findByText('This item has already been added.')).toBeTruthy()
+    expect(location()).toBe('/admin/flash-sales/7')
+    expect(screen.getByLabelText('Title').value).toBe('1')
+    expect(screen.getByLabelText('Sale price (VND)').value).toBe('30000')
+    expect(screen.getByLabelText('Quantity').value).toBe('5')
+    expect(createFlashSale).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows a create failure and keeps what was typed', async () => {
+    createFlashSale.mockRejectedValue(new ApiError(409, 'This flash sale already exists.'))
+    renderApp('/admin/flash-sales/new')
+    await fillSale()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove item 1' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Create sale' }))
+    expect(within(await screen.findByRole('alert')).getByText('This flash sale already exists.')).toBeTruthy()
+    expect(screen.getByLabelText('Name').value).toBe('Winter')
   })
 })
