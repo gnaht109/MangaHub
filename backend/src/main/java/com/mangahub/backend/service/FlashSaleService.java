@@ -10,6 +10,8 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -17,6 +19,7 @@ import org.springframework.stereotype.Service;
 import com.mangahub.backend.dto.request.FlashSaleCreateRequest;
 import com.mangahub.backend.dto.request.UpdateFlashSaleItemRequest;
 import com.mangahub.backend.dto.request.UpdateFlashSaleRequest;
+import com.mangahub.backend.cache.EvictFlashSaleCaches;
 import com.mangahub.backend.dto.request.AddFlashSaleItemRequest;
 import com.mangahub.backend.dto.response.FlashSaleResponse;
 import com.mangahub.backend.enums.FlashSaleStatus;
@@ -41,25 +44,27 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults (level = lombok.AccessLevel.PRIVATE, makeFinal = true)
 public class FlashSaleService {
     
-    private final CartItemRepository cartItemRepository;
+    CartItemRepository cartItemRepository;
     UserRepository userRepository;
     FlashSaleRepository flashSaleRepository;
     FlashSaleMapper mapper;
     MangaRepository mangaRepository;
 
-
+    @Cacheable(cacheNames = "flashSalesAll", key = "'all'", sync = true)
     public List<FlashSaleResponse> getAll() {
 
         List<FlashSale> flashSales = flashSaleRepository.findAllByOrderByStartDateDesc();
         return mapper.toFlashSaleResponses(flashSales, getReservedMap(flashSales));
     }
 
+    @Cacheable(cacheNames = "flashSalesActive", key = "'all'", sync = true)
     public List<FlashSaleResponse> getActive() {
 
         List<FlashSale> activeFlashSales = flashSaleRepository.findActiveOn(LocalDate.now());
         return mapper.toFlashSaleResponses(activeFlashSales, getReservedMap(activeFlashSales));
     }
 
+    @Cacheable(cacheNames = "flashSaleById", key = "#id", sync = true)
     public FlashSaleResponse getById(Long id) {
         FlashSale flashSale = flashSaleRepository.findById(id)
         .orElseThrow(() -> new AppException(ErrorCode.FLASH_SALE_NOT_FOUND));
@@ -67,6 +72,7 @@ public class FlashSaleService {
         return mapper.toFlashSaleResponse(flashSale, getReservedMap(List.of(flashSale)));
     }
 
+    @EvictFlashSaleCaches
     @Transactional 
     public FlashSaleResponse createFlashSale(FlashSaleCreateRequest request) {
         // trim empty space
@@ -105,6 +111,7 @@ public class FlashSaleService {
         return response;
     }
 
+    @EvictFlashSaleCaches
     @Transactional 
     public FlashSaleResponse cancelFlashSale(Long id) {
         FlashSale flashSale = flashSaleRepository.findById(id)
@@ -121,6 +128,7 @@ public class FlashSaleService {
         return mapper.toFlashSaleResponse(flashSale, getReservedMap(List.of(flashSale)));
     }
 
+    @EvictFlashSaleCaches
     @Transactional 
     public FlashSaleResponse editFlashSale(Long flashSaleId, UpdateFlashSaleRequest request) {
         FlashSale flashSale = flashSaleRepository.findById(flashSaleId)
@@ -160,6 +168,7 @@ public class FlashSaleService {
 
 
     // update price or quantity
+    @EvictFlashSaleCaches
     @Transactional 
     public FlashSaleResponse editFlashSaleItem(Long flashSaleId, Long itemId, UpdateFlashSaleItemRequest request) {
         FlashSale flashSale = flashSaleRepository.findById(flashSaleId)
@@ -195,7 +204,8 @@ public class FlashSaleService {
         FlashSale saved = flashSaleRepository.saveAndFlush(flashSale);
         return mapper.toFlashSaleResponse(saved, getReservedMap(List.of(saved)));
     }
-
+    
+    @EvictFlashSaleCaches
     @Transactional 
     public FlashSaleResponse addFlashSaleItem(Long flashSaleId, List<AddFlashSaleItemRequest> items) {
         FlashSale flashSale = flashSaleRepository.findById(flashSaleId)
@@ -258,6 +268,7 @@ public class FlashSaleService {
     }
 
     @Transactional 
+    @EvictFlashSaleCaches
     public FlashSaleResponse removeFlashSaleItem(Long flashSaleId, Long itemId) {
         FlashSale flashSale = flashSaleRepository.findById(flashSaleId)
             .orElseThrow(() -> new AppException(ErrorCode.FLASH_SALE_NOT_FOUND));

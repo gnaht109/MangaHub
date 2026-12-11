@@ -57,6 +57,7 @@ class ConcurrencyTest {
         r.add("spring.datasource.hikari.maximum-pool-size", () -> "30"); // default 10 would hide collisions
         r.add("app.jwt.secret", () -> "test-secret-test-secret-test-secret-test-secret-1234");
         r.add("app.jwt.expiration-ms", () -> "86400000");
+        r.add("app.cache.enabled", () -> "false"); // disable Redis for this test, to avoid cache collisions
     }
 
     @Autowired OrderService orderService;

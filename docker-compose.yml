@@ -14,10 +14,22 @@ services:
       timeout: 3s
       retries: 20
 
+  redis:
+    image: redis:7-alpine
+    # pure cache: no disk persistence, capped memory, evict least-recently-used
+    command: ["redis-server", "--save", "", "--appendonly", "no",
+              "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
   backend:
     build: ./backend
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     environment:
       APP_ADMIN_EMAIL: ${APP_ADMIN_EMAIL:-}
@@ -28,6 +40,8 @@ services:
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?set JWT_SECRET_KEY in .env}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
       JAVA_TOOL_OPTIONS: -Duser.timezone=Asia/Ho_Chi_Minh
+      SPRING_REDIS_HOST: redis
+      APP_CACHE_ENABLED: ${APP_CACHE_ENABLED:-true}
     ports:
       - "8080:8080"      # exposes Swagger and direct API access; remove when deploying
 
