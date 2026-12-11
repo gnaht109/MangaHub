@@ -167,11 +167,18 @@ checks for carts and payments **never** use the cache, so a stale number on a
 page can't cause overselling. If Redis is down, the app falls back to the
 database.
 
-<!-- TODO: replace with YOUR measurements (same machine, same data, warmed up) -->
-| `GET /api/flash-sale/active`, 50 concurrent | Requests/s | p95 latency |
+| `GET /api/flash-sale/active`, 50 virtual users, 30 s | Requests/s | p95 latency |
 |---|---|---|
-| Cache off | _measure_ | _measure_ |
-| Cache on | _measure_ | _measure_ |
+| Cache off | ~113 | ~625 ms |
+| Cache on (Redis) | ~890 | ~79 ms |
+
+Measured locally with Docker on a laptop (k6, 200 items in the sale, average of
+two warmed-up runs per setting). Absolute numbers will differ on other hardware;
+the ratio is the point. Reproduce with `loadtest/loadtest.js`.
+
+```powershell
+Get-Content loadtest.js | docker run --rm -i -e BASE=http://host.docker.internal:8080 -e EMAIL=vietthang05p@gmail.com -e PASSWORD=t1092005pham grafana/k6 run -
+```
 
 ## Database
 
