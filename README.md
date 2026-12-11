@@ -1,4 +1,14 @@
+![CI](https://github.com/gnaht109/MangaHub/actions/workflows/ci.yml/badge.svg)
 # MangaHub
+
+## Highlights
+
+- **Correct under concurrency:** atomic stock updates, compare-and-set order
+  status, and row locks, verified by tests against a real MySQL (Testcontainers)
+- **Redis caching:** ~7.9x higher throughput on the flash-sale list
+  (113 → 890 req/s, p95 625 → 79 ms; local k6 test)
+- **One-command setup:** `docker compose up --build`
+- **CI:** backend tests, frontend lint/tests/build and a Docker smoke test on every push
 
 A manga store with limited-time **flash sales**, built to stay correct when many
 customers click "buy" at the same moment: no overselling, no double payments,
@@ -47,9 +57,12 @@ no duplicate orders.
 
 ## Architecture
 
-```
-Browser ──► nginx (React build) ── /api ──► Spring Boot ──► MySQL
-                                                 └───────► Redis (cache)
+```mermaid
+flowchart LR
+    B[Browser] --> N[nginx + React build]
+    N -- /api --> S[Spring Boot API]
+    S --> M[(MySQL)]
+    S --> R[(Redis cache)]
 ```
 
 nginx serves the built frontend and forwards `/api/*` to the backend, so the
