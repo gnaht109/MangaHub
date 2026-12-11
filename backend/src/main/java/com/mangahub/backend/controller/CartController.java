@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 import com.mangahub.backend.service.CartService;
 
@@ -30,6 +31,7 @@ import com.mangahub.backend.dto.request.UpdateCartItemRequest;
 @RequestMapping("/api/cart")
 @CrossOrigin(origins = "http://localhost:3000")
 @RequiredArgsConstructor 
+@SecurityRequirement(name = "bearerAuth")
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE, makeFinal = true)
 public class CartController {
 

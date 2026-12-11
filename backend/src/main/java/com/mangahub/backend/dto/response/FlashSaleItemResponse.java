@@ -7,13 +7,15 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import java.io.Serializable;
 
 @Data 
 @NoArgsConstructor 
 @AllArgsConstructor 
 @Builder 
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class FlashSaleItemResponse {
+public class FlashSaleItemResponse implements Serializable {
+    static final long serialVersionUID = 1L;
     Long id;
     Long mangaId;
     String mangaTitle;
