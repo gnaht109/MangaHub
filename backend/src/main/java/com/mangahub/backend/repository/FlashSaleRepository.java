@@ -29,6 +29,7 @@ public interface FlashSaleRepository extends JpaRepository<FlashSale, Long> {
     @Query("""
             SELECT f FROM FlashSale f
             WHERE f.startDate <= :today AND f.endDate >= :today
+            AND f.status <> 'CANCELLED'
             ORDER BY f.endDate ASC
             """)
     List<FlashSale> findActiveOn(@Param("today") LocalDate today);

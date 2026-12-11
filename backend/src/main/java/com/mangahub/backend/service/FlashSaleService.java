@@ -118,7 +118,8 @@ public class FlashSaleService {
 
     
         flashSale.setStatus(FlashSaleStatus.CANCELLED);
-        return mapper.toFlashSaleResponse(flashSale, getReservedMap(List.of(flashSale)));
+        FlashSale saved = flashSaleRepository.saveAndFlush(flashSale);
+        return mapper.toFlashSaleResponse(saved, getReservedMap(List.of(saved)));
     }
 
     @Transactional 
