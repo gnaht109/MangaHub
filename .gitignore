@@ -1,38 +1,35 @@
-# Java / Spring Boot
+# ---------- Secrets ----------
+.env
+.env.*
+!.env.example
+
+# ---------- Java / Maven ----------
 backend/target/
+backend/bin/              # Eclipse build output (you have this folder)
+backend/.settings/
+backend/.classpath
+backend/.project
 *.class
+*.log
+hs_err_pid*
 
-# IntelliJ
-.idea/
-*.iml
-
-# VS Code
-.vscode/
-
-# Node
+# ---------- Node / frontend ----------
 frontend/node_modules/
 frontend/dist/
+frontend/coverage/
+npm-debug.log*
 
-# Environment files
-.env
-*.env
+# ---------- IDEs ----------
+.idea/
+*.iml
+.vscode/
+.vs/
 
-# Superpowers plans/specs
-docs/
+# ---------- Docker / local data ----------
+docker-compose.override.yml
+dumps/
+*.dump
 
-# AI assistant / design tooling (local only, never commit)
-.superpowers/
-.impeccable/
-.claude/
-CLAUDE.md
-/PRODUCT.md
-/DESIGN.md
-.github/agents/
-.github/skills/
-.github/hooks/
-.github/modernize/
-.github/copilot-instructions.md
-
-# OS
+# ---------- OS ----------
 .DS_Store
 Thumbs.db

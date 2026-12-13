@@ -6,9 +6,13 @@ import com.mangahub.backend.repository.FlashSaleItemRepository;
 import java.math.BigDecimal;
 import java.util.List;
 
+import org.hibernate.annotations.Cache;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.mangahub.backend.cache.EvictMangaCaches;
 import com.mangahub.backend.dto.request.MangaCreateRequest;
 import com.mangahub.backend.dto.request.MangaUpdateRequest;
 import com.mangahub.backend.dto.response.MangaResponse;
@@ -34,7 +38,7 @@ public class MangaService {
     MangaRepository mangaRepository;
     MangaMapper mangaMapper;
 
-
+    @EvictMangaCaches
     @Transactional 
     public MangaResponse createManga(MangaCreateRequest mangaCreateRequest, MultipartFile image) {
         String title = mangaCreateRequest.getTitle().trim();
@@ -53,6 +57,7 @@ public class MangaService {
         return mangaMapper.toMangaResponse(savedManga);
     }
 
+    @CacheEvict(cacheNames = {"mangasAll", "mangasById", "flashSalesAll", "flashSalesActive", "flashSaleById"}, allEntries = true)
     @Transactional 
     public void deleteManga(Long mangaId) {
         Manga manga = mangaRepository.findById(mangaId)
@@ -64,6 +69,7 @@ public class MangaService {
 
         mangaRepository.delete(manga);
     }
+
 
     @Transactional
     public MangaResponse editManga(Long id, MangaUpdateRequest request, MultipartFile image) {
@@ -95,12 +101,14 @@ public class MangaService {
         return mangaMapper.toMangaResponse(saved);
     }
 
+    @Cacheable(cacheNames = "mangasAll", key = "'all'", sync = true)   
     public List<MangaResponse> getAll(){
 
         return mangaMapper.toMangaResponses(mangaRepository.findAll());
 
     }
 
+    @Cacheable(cacheNames = "mangaById", key = "#id", sync = true)
     public MangaResponse getById(Long id) {
         Manga manga = mangaRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.MANGA_NOT_FOUND));

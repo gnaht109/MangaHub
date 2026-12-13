@@ -30,7 +30,13 @@ import com.mangahub.backend.repository.OrderRepository;
 import com.mangahub.backend.repository.UserRepository;
 import com.mangahub.backend.repository.FlashSaleItemRepository;
 
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.Comparator;
+import java.util.Map;
+import java.util.stream.Collectors;
+import com.mangahub.backend.repository.FlashSaleItemRepository;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -47,33 +53,38 @@ public class OrderService {
     FlashSaleItemRepository flashSaleItemRepository;
     OrderMapper mapper;
 
-    @Transactional 
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public OrderResponse checkout(Long userId, OrderCreateRequest request) {
-        User user = userRepository.findById(userId)
-        .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        // Lock this user's cart row: this user's checkouts now run one at a time.
+        Cart cart = cartRepository.findByUserIdForUpdate(userId)
+                .orElseThrow(() -> new AppException(ErrorCode.CART_NOT_FOUND));
+        User user = cart.getUser();
 
-        Cart cart = cartRepository.findByUserId(userId)
-        .orElseThrow(() -> new AppException(ErrorCode.CART_NOT_FOUND));
-
-        // check if cart is empty
-
-        if(cart.getItems().isEmpty()) {
+        if (cart.getItems().isEmpty()) {
             throw new AppException(ErrorCode.CART_EMPTY);
         }
 
-        
-        // 1. check if items are expired
         LocalDateTime now = LocalDateTime.now();
-
-
-        boolean hasExpiredItems = cart.getItems()
-                                .stream()
-                                .anyMatch(item -> item.getReservedUntil() == null || !item.getReservedUntil().isAfter(now));
-
-        if(hasExpiredItems) {
+        boolean hasExpiredItems = cart.getItems().stream()
+                .anyMatch(item -> item.getReservedUntil() == null || !item.getReservedUntil().isAfter(now));
+        if (hasExpiredItems) {
             cart.getItems().removeIf(item -> item.getReservedUntil() == null || !item.getReservedUntil().isAfter(now));
             cartRepository.save(cart);
             throw new AppException(ErrorCode.CART_RESERVATION_EXPIRED);
+        }
+
+        // Double click -> same order. Cart changed since -> cancel the stale pending order.
+        Order reusable = null;
+        for (Order pending : orderRepository.findByCustomerIdAndStatus(userId, OrderStatus.PENDING)) {
+            if (reusable == null && matchesCart(pending, cart)) {
+                reusable = pending;
+            } else {
+                // pending orders never took stock, so cancelling needs no restore
+                orderRepository.transition(pending.getId(), OrderStatus.PENDING, OrderStatus.CANCELLED);
+            }
+        }
+        if (reusable != null) {
+            return mapper.toOrderResponse(reusable);
         }
 
         // 2. Make placeholder order (PENDING status)
@@ -160,32 +171,27 @@ public class OrderService {
         Order order = orderRepository.findByIdAndCustomerId(orderId, userId)
                 .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
 
-        // 1) Kiểm tra dữ liệu đầu vào TRƯỚC (rẻ, không đụng DB)
-        // 1) Check if shipping address and payment method are provided
         if (request.getShippingAddress() == null || request.getShippingAddress().isBlank()
                 || request.getPaymentMethod() == null) {
             throw new AppException(ErrorCode.INVALID_INPUT);
         }
 
-        // 2) Giành quyền xử lý đơn: PENDING -> CONFIRMED (Bước 2)
-        // 2) Claim the order for processing: PENDING -> CONFIRMED (Step 2)
+        // Claim the order: only ONE concurrent request gets 1 here, the rest get 0.
         int claimed = orderRepository.transition(orderId, OrderStatus.PENDING, OrderStatus.CONFIRMED);
         if (claimed == 0) {
-            throw new AppException(ErrorCode.INVALID_ORDER);   // request khác đã xử lý trước
+            throw new AppException(ErrorCode.INVALID_ORDER);
         }
-        order.setStatus(OrderStatus.CONFIRMED);                // đồng bộ lại bộ nhớ (xem giải thích)
+        order.setStatus(OrderStatus.CONFIRMED);   // keep memory in sync, or Hibernate would write back the stale PENDING
 
-        // 3) Trừ kho từng sản phẩm (Bước 1), theo thứ tự id tăng dần
-        // 3) Deduct stock for each product (Step 1), in ascending order of id
+        // Deduct stock atomically, in id order so two orders can't deadlock each other.
         List<OrderItem> items = order.getItems().stream()
                 .sorted(Comparator.comparing(i -> i.getFlashSaleItem().getId()))
                 .toList();
-
         for (OrderItem item : items) {
             int updated = flashSaleItemRepository.deductStock(
                     item.getFlashSaleItem().getId(), item.getQuantity());
             if (updated == 0) {
-                throw new AppException(ErrorCode.FLASH_SALE_ITEM_OUT_OF_STOCK);
+                throw new AppException(ErrorCode.FLASH_SALE_ITEM_OUT_OF_STOCK);   // rolls everything back
             }
         }
 
@@ -210,17 +216,17 @@ public class OrderService {
             throw new AppException(ErrorCode.ORDER_CANNOT_CANCEL);
         }
 
+        // If a payment sneaks in first, this returns 0 and we refuse instead of cancelling a paid order.
         int updated = orderRepository.transition(orderId, previous, OrderStatus.CANCELLED);
         if (updated == 0) {
-            throw new AppException(ErrorCode.ORDER_CANNOT_CANCEL);   // trạng thái vừa bị đổi
+            throw new AppException(ErrorCode.ORDER_CANNOT_CANCEL);
         }
         order.setStatus(OrderStatus.CANCELLED);
 
-        // Chỉ đơn ĐÃ thanh toán mới bị trừ kho, nên chỉ đơn đó mới trả hàng về
+        // Only CONFIRMED orders had stock deducted, so only those give it back.
         if (previous == OrderStatus.CONFIRMED) {
             for (OrderItem item : order.getItems()) {
-                flashSaleItemRepository.restoreStock(
-                        item.getFlashSaleItem().getId(), item.getQuantity());
+                flashSaleItemRepository.restoreStock(item.getFlashSaleItem().getId(), item.getQuantity());
             }
         }
         return mapper.toOrderResponse(order);
@@ -236,4 +242,13 @@ public class OrderService {
         .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
         return mapper.toOrderResponse(order);
     }
+
+
+    private boolean matchesCart(Order order, Cart cart) {
+    Map<Long, Integer> inOrder = order.getItems().stream().collect(
+            Collectors.toMap(i -> i.getFlashSaleItem().getId(), OrderItem::getQuantity, Integer::sum));
+    Map<Long, Integer> inCart = cart.getItems().stream().collect(
+            Collectors.toMap(i -> i.getFlashSaleItem().getId(), CartItem::getQuantity, Integer::sum));
+    return inOrder.equals(inCart);
+}
 }

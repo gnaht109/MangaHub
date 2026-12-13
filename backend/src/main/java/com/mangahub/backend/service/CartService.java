@@ -18,7 +18,10 @@ import com.mangahub.backend.exception.AppException;
 
 import jakarta.persistence.EntityManager;
 
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.Optional;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -30,7 +33,7 @@ import com.mangahub.backend.model.FlashSaleItem;
 import com.mangahub.backend.repository.UserRepository;
 
 @Service
-@Transactional 
+@Transactional(isolation = Isolation.READ_COMMITTED)
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class CartService {
@@ -56,11 +59,13 @@ public class CartService {
         if(request.getFlashSaleItemId() == null) {
             throw new AppException(ErrorCode.FLASH_SALE_ITEM_NOT_FOUND);
         }
-        
-        Cart cart = findOrCreateCart(userId);
-        FlashSaleItem flashSaleItem = flashSaleItemRepository.findById(request.getFlashSaleItemId())
+
+        // Everyone adding THIS item now takes turns here.
+        FlashSaleItem flashSaleItem = flashSaleItemRepository.findByIdForUpdate(request.getFlashSaleItemId())
                 .orElseThrow(() -> new AppException(ErrorCode.FLASH_SALE_NOT_FOUND));
-        
+
+        Cart cart = findOrCreateCart(userId);
+
         LocalDateTime now = LocalDateTime.now();
         Long flashSaleItemId = request.getFlashSaleItemId();
 
@@ -127,7 +132,8 @@ public class CartService {
             return cartMapper.toCartResponse(cart);
         
         }
-        FlashSaleItem flashSaleItem = item.getFlashSaleItem();
+        FlashSaleItem flashSaleItem = flashSaleItemRepository.findByIdForUpdate(item.getFlashSaleItem().getId())
+        .orElseThrow(() -> new AppException(ErrorCode.FLASH_SALE_ITEM_NOT_FOUND));
 
         if(quantity > Cart.MAX_QUANTITY_PER_ITEM) {
             throw new AppException(ErrorCode.MAX_CART_QUANTITY_EXCEEDED);
@@ -158,13 +164,13 @@ public class CartService {
 
     //---------------private helpers-----------------//
     private Cart findOrCreateCart(Long userId){
+        Optional<Cart> existing = cartRepository.findByUserId(userId);
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+        cartRepository.createIfAbsent(userId);   // safe even if another request just created it
         return cartRepository.findByUserId(userId)
-                .orElseGet(() -> {
-                    Cart newCart = new Cart();
-                    newCart.setUser(userRepository.findById(userId)
-                            .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND)));
-                    return cartRepository.save(newCart);
-                });
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
     }
 
 }
