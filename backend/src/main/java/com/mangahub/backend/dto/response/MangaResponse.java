@@ -19,5 +19,6 @@ public class MangaResponse {
     String title;
     String author;
     String description;
+    String imageUrl;
     BigDecimal basePrice;
 }

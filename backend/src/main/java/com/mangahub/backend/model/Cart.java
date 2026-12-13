@@ -6,15 +6,12 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-import com.mangahub.backend.enums.CartStatus;
 import com.mangahub.backend.exception.AppException;
 import com.mangahub.backend.exception.ErrorCode;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
