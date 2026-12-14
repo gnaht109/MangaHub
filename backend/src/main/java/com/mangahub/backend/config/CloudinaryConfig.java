@@ -24,15 +24,6 @@ public class CloudinaryConfig {
 
     @Value("${cloudinary.api-secret}")
     private String apiSecret;
-
-    @PostConstruct
-    public void verifyConfig() {
-        log.info("Cloudinary config loaded -> cloudName='{}', apiKey='{}', apiSecretSet={}, apiSecretLength={}",
-                cloudName,
-                apiKey,
-                apiSecret != null && !apiSecret.isBlank(),
-                apiSecret != null ? apiSecret.length() : 0);
-    }
     
     @Bean
     public Cloudinary cloudinary() {

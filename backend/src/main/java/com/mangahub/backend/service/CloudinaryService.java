@@ -22,7 +22,7 @@ public class CloudinaryService {
 
 
     private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of(
-        "image/jpeg", "image/png", "image/jpg", "image/webp"
+        "image/jpeg", "image/png", "image/jpg", "image/webp", "image/avif"
     );
 
     public String uploadMangaImage(MultipartFile file) {
@@ -48,9 +48,7 @@ public class CloudinaryService {
             );
 
             Object secureUrl = uploadResult.get("secure_url");
-            System.out.println(secureUrl);
             if(secureUrl == null) {
-                System.out.println("secureUrl is null");
                 throw new AppException(ErrorCode.INVALID_INPUT);
             }
 
