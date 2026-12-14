@@ -27,15 +27,12 @@ import com.mangahub.backend.model.User;
 import com.mangahub.backend.repository.CartItemRepository;
 import com.mangahub.backend.repository.CartRepository;
 import com.mangahub.backend.repository.OrderRepository;
-import com.mangahub.backend.repository.UserRepository;
 import com.mangahub.backend.repository.FlashSaleItemRepository;
 
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
-import java.util.Comparator;
 import java.util.Map;
 import java.util.stream.Collectors;
-import com.mangahub.backend.repository.FlashSaleItemRepository;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -47,7 +44,6 @@ import lombok.experimental.FieldDefaults;
 public class OrderService {
     
     OrderRepository orderRepository;
-    UserRepository userRepository;
     CartRepository cartRepository;
     CartItemRepository cartItemRepository;
     FlashSaleItemRepository flashSaleItemRepository;
