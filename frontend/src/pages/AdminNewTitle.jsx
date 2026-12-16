@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createManga } from '../lib/manga.js'
-import { validateTitle } from '../lib/validate.js'
+import { validateTitle, validateCover, COVER_ACCEPT } from '../lib/validate.js'
 import PageTitle from '../components/PageTitle.jsx'
 import Field from '../components/Field.jsx'
 import Button from '../components/Button.jsx'
@@ -16,12 +16,21 @@ export default function AdminNewTitle() {
   const [pending, setPending] = useState(false)
   const [created, setCreated] = useState(null)
   const [image, setImage] = useState(null)
+  const [coverError, setCoverError] = useState(null)
 
   const set = (name) => (event) => setValues((v) => ({ ...v, [name]: event.target.value }))
 
+  function onCover(event) {
+    const file = event.target.files[0] ?? null
+    const error = validateCover(file)
+    // A rejected pick must not leave an earlier, valid file queued for upload.
+    setImage(error ? null : file)
+    setCoverError(error)
+  }
+
   async function onSubmit(event) {
     event.preventDefault()
-    if (pending) return
+    if (pending || coverError) return
     const form = event.currentTarget
     const found = validateTitle(values)
     setErrors(found)
@@ -65,7 +74,7 @@ export default function AdminNewTitle() {
           <Field label="Author" value={values.author} onChange={set('author')} error={errors.author} />
           <Field label="Description" multiline value={values.description} onChange={set('description')} />
           <Field label="Base price (VND)" inputMode="numeric" value={values.basePrice} onChange={set('basePrice')} error={errors.basePrice} />
-          <Field label="Cover image (optional)" type="file" accept="image/*" onChange={(e) => setImage(e.target.files[0] ?? null)} />
+          <Field label="Cover image (optional)" type="file" accept={COVER_ACCEPT} onChange={onCover} error={coverError} />
           <div className={styles.toolbar}>
             <Button type="submit" disabled={pending}>{pending ? 'Adding…' : 'Add title'}</Button>
             <Button to="/admin" variant="secondary">Cancel</Button>

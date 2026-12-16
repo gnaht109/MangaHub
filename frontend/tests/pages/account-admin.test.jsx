@@ -72,6 +72,22 @@ describe('Admin', () => {
     expect(screen.getByLabelText('Title').value).toBe('')
   })
 
+  it('rejects an oversized cover and does not send the earlier file', async () => {
+    createManga.mockResolvedValue({ id: 'm9', title: 'Monster' })
+    signInAs(admin)
+    renderApp('/admin/titles/new')
+    const input = screen.getByLabelText('Cover image (optional)')
+    expect(input.getAttribute('accept')).toBe('image/jpeg,image/png,image/webp,image/avif')
+    await userEvent.upload(input, new File(['x'], 'ok.png', { type: 'image/png' }))
+    await userEvent.upload(input, new File([new Uint8Array(1_048_577)], 'big.png', { type: 'image/png' }))
+    expect(screen.getByText('Cover must be 1 MB or smaller')).toBeTruthy()
+    await userEvent.type(screen.getByLabelText('Title'), 'Monster')
+    await userEvent.type(screen.getByLabelText('Author'), 'Naoki Urasawa')
+    await userEvent.type(screen.getByLabelText('Base price (VND)'), '45000')
+    await userEvent.click(screen.getByRole('button', { name: 'Add title' }))
+    expect(createManga).not.toHaveBeenCalled()
+  })
+
   it('shows a server error', async () => {
     createManga.mockRejectedValue(new ApiError(403, 'Forbidden Access', 403))
     signInAs(admin)
