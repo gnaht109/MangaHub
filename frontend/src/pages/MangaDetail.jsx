@@ -14,7 +14,7 @@ import styles from './MangaDetail.module.css'
 
 export default function MangaDetail() {
   const { id } = useParams()
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
   const navigate = useNavigate()
   const { add, pending } = useCart()
   const [attempt, setAttempt] = useState(0)
@@ -113,7 +113,7 @@ export default function MangaDetail() {
           {manga.description || 'No description yet.'}
         </p>
         <div className={styles.actions}>
-          {(sale || out) && <Button onClick={() => addToCart(sale.flashSaleItemId)} disabled={pending || out}>{out ? 'Out of stock' : 'Add to cart'}</Button>}
+          {(sale || out) && !isAdmin && <Button onClick={() => addToCart(sale.flashSaleItemId)} disabled={pending || out}>{out ? 'Out of stock' : 'Add to cart'}</Button>}
           <Button to="/" variant="secondary">Back to catalog</Button>
         </div>
         {sales && !sale && !out && <p className={styles.stock}>Not on sale yet</p>}

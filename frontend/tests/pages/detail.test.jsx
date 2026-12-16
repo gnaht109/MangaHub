@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderApp } from '../support/render.jsx'
-import { sampleManga, signInAs, customer } from '../support/fixtures.js'
+import { sampleManga, signInAs, customer, admin } from '../support/fixtures.js'
 import { clearSession } from '../../src/lib/session.js'
 import { ApiError } from '../../src/lib/api.js'
 import { getManga, listManga } from '../../src/lib/manga.js'
@@ -244,6 +244,21 @@ describe('MangaDetail', () => {
     await userEvent.click(button)
     expect(addCartItem).not.toHaveBeenCalled()
     expect(screen.queryByText('Not on sale yet')).toBeNull()
+  })
+
+  it.each([
+    ['in stock', 3],
+    ['sold out', 0],
+  ])('shows admins no cart button when %s', async (_, availableStock) => {
+    signInAs(admin)
+    getManga.mockResolvedValue(sampleManga[0])
+    listFlashSales.mockResolvedValue([liveSale(11, 19000, availableStock)])
+    renderApp('/manga/m1')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Đảo Hải Tặc' })).toBeTruthy()
+    await waitFor(() => expect(listFlashSales).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 0))
+    expect(screen.queryByRole('button', { name: 'Add to cart' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Out of stock' })).toBeNull()
   })
 
   it('does not claim Not on sale yet while sales are still loading', async () => {
