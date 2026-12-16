@@ -4,14 +4,14 @@ import userEvent from '@testing-library/user-event'
 import { renderApp } from '../support/render.jsx'
 import { signInAs, customer, admin } from '../support/fixtures.js'
 
-// Real pages, real lib/* and request(); only fetch is stubbed. Bodies are copied from the
-// live backend on 2026-12-01, so a wrong path or field name fails here even when the
+// Real pages, real lib/* and request(); only fetch is stubbed. Bodies follow the backend
+// contract (live on 2026-12-01; MangaResponse.imageUrl and multipart manga writes from 71a3fec), so a wrong path or field name fails here even when the
 // page tests (which mock lib/*) stay green.
 
 const ok = (data) => ({ code: 1000, data })
 
-const MANGA_1 = { id: 1, title: 'One Piece, Vol. 1', author: 'Eiichiro Oda', description: 'Monkey D. Luffy sets out to sea…', basePrice: 42000 }
-const MANGA_2 = { id: 2, title: 'Naruto, Vol. 1', author: 'Masashi Kishimoto', description: 'A troublemaking young ninja…', basePrice: 40000 }
+const MANGA_1 = { id: 1, title: 'One Piece, Vol. 1', author: 'Eiichiro Oda', description: 'Monkey D. Luffy sets out to sea…', basePrice: 42000, imageUrl: 'https://res.cloudinary.com/demo/one-piece-1.jpg' }
+const MANGA_2 = { id: 2, title: 'Naruto, Vol. 1', author: 'Masashi Kishimoto', description: 'A troublemaking young ninja…', basePrice: 40000, imageUrl: null }
 const saleItem = (over) => ({ id: 5, mangaId: 1, mangaTitle: 'One Piece, Vol. 1', flashSaleId: 5, originalPrice: 42000, discountedPrice: 30000, stockQuantity: 5, availableStock: 5, ...over })
 const saleWith = (items, over) => ({ id: 5, name: 'Phase1 Sale', startDate: '2026-12-01', endDate: '2026-12-08', status: 'ACTIVE', userId: 9, items, ...over })
 const EMPTY_CART = { id: 8, items: [], subTotal: 0 }
@@ -30,7 +30,7 @@ function stubBackend(routes) {
       unmatched.push(`${method} ${url}`)
       return new Response('', { status: 599 })
     }
-    calls.push({ method, url, body: init?.body && JSON.parse(init.body) })
+    calls.push({ method, url, headers: init?.headers, body: init?.body instanceof FormData ? init.body : init?.body && JSON.parse(init.body) })
     return new Response(JSON.stringify(route.body), { status: route.status ?? 200 })
   })
   return { calls, unmatched }
@@ -61,6 +61,13 @@ describe('MangaDetail against the backend contract', () => {
     const post = backend.calls.find((c) => c.method === 'POST')
     expect(post.url).toBe('/api/cart/items')
     expect(post.body).toEqual({ mangaId: '1', quantity: 1, flashSaleItemId: 5 })
+  })
+
+  it('detail: shows the cover from imageUrl', async () => {
+    backend = stubBackend(detail(MANGA_1, []))
+    renderApp('/manga/1')
+    await screen.findByRole('heading', { level: 1, name: /One Piece/i })
+    expect(document.querySelector('article img').getAttribute('src')).toBe(MANGA_1.imageUrl)
   })
 
   it('detail: no sale means view-only', async () => {
@@ -134,6 +141,14 @@ describe('Catalog and Flash Sale against the backend contract', () => {
     const regular = screen.getByRole('link', { name: /Naruto/ })
     expect(within(regular).getByText('40.000 ₫')).toBeTruthy()
     expect(within(regular).getByText('Printed volume')).toBeTruthy()
+  })
+
+  it('catalog: a volume with imageUrl shows its cover, one without shows the title proof', async () => {
+    backend = stubBackend(shelf())
+    renderApp('/')
+    const onePiece = await screen.findByRole('link', { name: /One Piece/ })
+    expect(onePiece.querySelector('img').getAttribute('src')).toBe(MANGA_1.imageUrl)
+    expect(screen.getByRole('link', { name: /Naruto/ }).querySelector('img')).toBeNull()
   })
 
   describe('flash sale page', () => {

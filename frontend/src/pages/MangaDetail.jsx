@@ -87,8 +87,8 @@ export default function MangaDetail() {
   return (
     <article className={cx('page', styles.layout)}>
       <div className={styles.jacket}>
-        {manga.coverImage
-          ? <img src={manga.coverImage} alt="" className={styles.cover} />
+        {manga.imageUrl
+          ? <img src={manga.imageUrl} alt="" className={styles.cover} />
           : <span className={cx('condensed', styles.proof)} aria-hidden="true">{manga.title}</span>}
         {sale ? (
           <Obi variant="sale" className={styles.jacketObi}>
