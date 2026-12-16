@@ -5,6 +5,7 @@ import { renderApp } from '../support/render.jsx'
 import { sampleManga, signInAs, admin } from '../support/fixtures.js'
 import { ApiError } from '../../src/lib/api.js'
 import { getManga, listManga, updateManga } from '../../src/lib/manga.js'
+import { listFlashSales } from '../../src/lib/flashSale.js'
 
 vi.mock('../../src/lib/manga.js', () => ({ listManga: vi.fn(), getManga: vi.fn(), createManga: vi.fn(), updateManga: vi.fn() }))
 vi.mock('../../src/lib/cart.js', () => ({ getCart: vi.fn(async () => ({ id: 1, items: [], subTotal: 0 })), addCartItem: vi.fn(), removeCartItem: vi.fn() }))
@@ -111,5 +112,56 @@ describe('Admin edit title', () => {
     await userEvent.click(await screen.findByRole('link', { name: 'Add title' }))
     expect(screen.getByRole('heading', { level: 1, name: 'Admin · New title' })).toBeTruthy()
     expect(field('Title').value).toBe('')
+  })
+
+  describe('flash-sale price warning', () => {
+    const sale = (o = {}) => ({ id: 7, status: 'ACTIVE', items: [{ id: 11, mangaId: 'm1', discountedPrice: 19000 }], ...o })
+    const warning = /at or below its flash sale price/
+
+    async function setPrice(price) {
+      await userEvent.clear(field('Base price (VND)'))
+      await userEvent.type(field('Base price (VND)'), price)
+    }
+
+    it('warns when the price is at or below an active sale price', async () => {
+      listFlashSales.mockResolvedValue([sale()])
+      updateManga.mockResolvedValue(manga)
+      await openEdit()
+      await setPrice('19000')
+      expect((await screen.findByText(warning)).textContent).toBe('This is at or below its flash sale price of 19.000\u00a0₫')
+      await setPrice('19001')
+      expect(screen.queryByText(warning)).toBeNull()
+      await setPrice('19000')
+      await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+      expect(updateManga).toHaveBeenCalledTimes(1)
+    })
+
+    it('ignores ended sales and other titles', async () => {
+      listFlashSales.mockResolvedValue([
+        sale({ status: 'ENDED' }),
+        sale({ id: 8, items: [{ id: 12, mangaId: 'm2', discountedPrice: 19000 }] }),
+      ])
+      await openEdit()
+      await setPrice('1000')
+      await new Promise((r) => setTimeout(r, 0))
+      expect(screen.queryByText(warning)).toBeNull()
+    })
+
+    it('shows no warning when sales fail to load', async () => {
+      listFlashSales.mockRejectedValue(new Error('down'))
+      updateManga.mockResolvedValue(manga)
+      await openEdit()
+      await setPrice('1000')
+      await new Promise((r) => setTimeout(r, 0))
+      expect(screen.queryByText(warning)).toBeNull()
+      await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+      expect(updateManga).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not load sales in add mode', async () => {
+      renderApp('/admin/titles/new')
+      await new Promise((r) => setTimeout(r, 0))
+      expect(listFlashSales).not.toHaveBeenCalled()
+    })
   })
 })

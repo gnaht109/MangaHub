@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { createManga, getManga, updateManga } from '../lib/manga.js'
+import { listFlashSales } from '../lib/flashSale.js'
+import { formatPrice } from '../lib/format.js'
 import { validateTitle, validateCover, COVER_ACCEPT } from '../lib/validate.js'
 import PageTitle from '../components/PageTitle.jsx'
 import Field from '../components/Field.jsx'
@@ -27,17 +29,29 @@ export default function AdminNewTitle() {
 function EditTitle({ id }) {
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState({ status: 'loading', manga: null, error: null })
+  const [sales, setSales] = useState([])
+
+  // Only for the price warning: if sales fail to load, the form simply shows none.
+  useEffect(() => {
+    let active = true
+    listFlashSales().then((list) => active && setSales(list ?? [])).catch(() => {})
+    return () => { active = false }
+  }, [id])
 
   useEffect(() => {
     let active = true
-    setState({ status: 'loading', manga: null, error: null })
     getManga(id)
       .then((manga) => active && setState({ status: 'ready', manga, error: null }))
       .catch((error) => active && setState({ status: error.status === 404 ? 'notfound' : 'error', manga: null, error }))
     return () => { active = false }
   }, [id, attempt])
 
-  if (state.status === 'ready') return <TitleForm manga={state.manga} />
+  function retry() {
+    setState({ status: 'loading', manga: null, error: null })
+    setAttempt((n) => n + 1)
+  }
+
+  if (state.status === 'ready') return <TitleForm manga={state.manga} sales={sales} />
   return (
     <>
       <PageTitle>Admin · Edit title</PageTitle>
@@ -47,7 +61,7 @@ function EditTitle({ id }) {
           <Notice title="This title isn't in the catalog." action={<Button to="/admin" variant="secondary">Back to titles</Button>} />
         )}
         {state.status === 'error' && (
-          <Notice tone="error" title="Couldn't load this title" action={<Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>Try again</Button>}>
+          <Notice tone="error" title="Couldn't load this title" action={<Button variant="secondary" onClick={retry}>Try again</Button>}>
             {state.error.message}
           </Notice>
         )}
@@ -56,7 +70,18 @@ function EditTitle({ id }) {
   )
 }
 
-function TitleForm({ manga = null }) {
+// The highest live sale price for this title, or null. The backend doesn't stop a new base
+// price from undercutting it, so the form warns instead.
+function livePrice(sales, mangaId) {
+  const prices = sales
+    .filter((sale) => sale.status === 'ACTIVE')
+    .flatMap((sale) => sale.items)
+    .filter((item) => String(item.mangaId) === String(mangaId))
+    .map((item) => item.discountedPrice)
+  return prices.length ? Math.max(...prices) : null
+}
+
+function TitleForm({ manga = null, sales = [] }) {
   const editing = manga !== null
   const [saved, setSaved] = useState(manga) // edit mode: the title as the backend last returned it
   const [values, setValues] = useState(editing ? toValues(manga) : EMPTY)
@@ -66,6 +91,10 @@ function TitleForm({ manga = null }) {
   const [done, setDone] = useState(null) // add: the created title; edit: true once saved
   const [image, setImage] = useState(null)
   const [coverError, setCoverError] = useState(null)
+
+  const salePrice = editing ? livePrice(sales, manga.id) : null
+  const price = values.basePrice.trim()
+  const undercut = salePrice !== null && /^\d+$/.test(price) && Number(price) <= salePrice
 
   const set = (name) => (event) => setValues((v) => ({ ...v, [name]: event.target.value }))
 
@@ -136,6 +165,7 @@ function TitleForm({ manga = null }) {
           <Field label="Author" value={values.author} onChange={set('author')} error={errors.author} />
           <Field label="Description" multiline value={values.description} onChange={set('description')} error={errors.description} />
           <Field label="Base price (VND)" inputMode="numeric" value={values.basePrice} onChange={set('basePrice')} error={errors.basePrice} />
+          {undercut && <p className={styles.hint} role="status">This is at or below its flash sale price of {formatPrice(salePrice)}</p>}
           {saved?.imageUrl && <img src={saved.imageUrl} alt="Current cover" className={styles.cover} />}
           <Field
             label={editing ? 'Replace cover (optional)' : 'Cover image (optional)'}
