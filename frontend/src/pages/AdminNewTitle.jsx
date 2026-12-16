@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { createManga } from '../lib/manga.js'
+import { useEffect, useState } from 'react'
+import { useParams } from 'react-router'
+import { createManga, getManga, updateManga } from '../lib/manga.js'
 import { validateTitle, validateCover, COVER_ACCEPT } from '../lib/validate.js'
 import PageTitle from '../components/PageTitle.jsx'
 import Field from '../components/Field.jsx'
@@ -9,12 +10,60 @@ import styles from './Admin.module.css'
 
 const EMPTY = { title: '', author: '', description: '', basePrice: '' }
 
+const toValues = (manga) => ({
+  title: manga.title,
+  author: manga.author,
+  description: manga.description ?? '',
+  basePrice: String(manga.basePrice),
+})
+
+// One form for /admin/titles/new and /admin/titles/:id. Layout keys pages by pathname,
+// so moving between the two always mounts a fresh form.
 export default function AdminNewTitle() {
-  const [values, setValues] = useState(EMPTY)
+  const { id } = useParams()
+  return id ? <EditTitle id={id} /> : <TitleForm />
+}
+
+function EditTitle({ id }) {
+  const [attempt, setAttempt] = useState(0)
+  const [state, setState] = useState({ status: 'loading', manga: null, error: null })
+
+  useEffect(() => {
+    let active = true
+    setState({ status: 'loading', manga: null, error: null })
+    getManga(id)
+      .then((manga) => active && setState({ status: 'ready', manga, error: null }))
+      .catch((error) => active && setState({ status: error.status === 404 ? 'notfound' : 'error', manga: null, error }))
+    return () => { active = false }
+  }, [id, attempt])
+
+  if (state.status === 'ready') return <TitleForm manga={state.manga} />
+  return (
+    <>
+      <PageTitle>Admin · Edit title</PageTitle>
+      <div className={`page ${styles.body}`}>
+        {state.status === 'loading' && <p role="status">Loading title…</p>}
+        {state.status === 'notfound' && (
+          <Notice title="This title isn't in the catalog." action={<Button to="/admin" variant="secondary">Back to titles</Button>} />
+        )}
+        {state.status === 'error' && (
+          <Notice tone="error" title="Couldn't load this title" action={<Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>Try again</Button>}>
+            {state.error.message}
+          </Notice>
+        )}
+      </div>
+    </>
+  )
+}
+
+function TitleForm({ manga = null }) {
+  const editing = manga !== null
+  const [saved, setSaved] = useState(manga) // edit mode: the title as the backend last returned it
+  const [values, setValues] = useState(editing ? toValues(manga) : EMPTY)
   const [errors, setErrors] = useState({})
   const [serverError, setServerError] = useState(null)
   const [pending, setPending] = useState(false)
-  const [created, setCreated] = useState(null)
+  const [done, setDone] = useState(null) // add: the created title; edit: true once saved
   const [image, setImage] = useState(null)
   const [coverError, setCoverError] = useState(null)
 
@@ -32,21 +81,28 @@ export default function AdminNewTitle() {
     event.preventDefault()
     if (pending || coverError) return
     const form = event.currentTarget
-    const found = validateTitle(values)
+    const found = validateTitle(values, { keepDescription: Boolean(saved?.description?.trim()) })
     setErrors(found)
     if (Object.keys(found).length) return
     setPending(true)
     setServerError(null)
-    setCreated(null)
+    setDone(null)
+    const input = {
+      title: values.title.trim(),
+      author: values.author.trim(),
+      description: values.description.trim() || null,
+      basePrice: Number(values.basePrice.trim()),
+    }
     try {
-      const manga = await createManga({
-        title: values.title.trim(),
-        author: values.author.trim(),
-        description: values.description.trim() || null,
-        basePrice: Number(values.basePrice.trim()),
-      }, image)
-      setCreated(manga)
-      setValues(EMPTY)
+      if (editing) {
+        const updated = await updateManga(saved.id, input, image)
+        setSaved(updated)
+        setValues(toValues(updated))
+        setDone(true)
+      } else {
+        setDone(await createManga(input, image))
+        setValues(EMPTY)
+      }
       setImage(null)
       form.reset() // clears the file input, which React does not control
     } catch (error) {
@@ -58,25 +114,40 @@ export default function AdminNewTitle() {
 
   return (
     <>
-      <PageTitle>Admin · New title</PageTitle>
+      <PageTitle>{editing ? 'Admin · Edit title' : 'Admin · New title'}</PageTitle>
       <div className={`page ${styles.body}`}>
         <form className={styles.form} onSubmit={onSubmit} noValidate>
-          {created && (
+          {done && editing && (
+            <Notice
+              title="Changes saved"
+              action={<><Button to={`/manga/${saved.id}`} variant="secondary">View on store</Button><Button to="/admin" variant="quiet">Back to titles</Button></>}
+            />
+          )}
+          {done && !editing && (
             <Notice
               title="Title added"
-              action={<><Button to={`/manga/${created.id}`} variant="secondary">View on store</Button><Button to="/admin" variant="quiet">Back to titles</Button></>}
+              action={<><Button to={`/manga/${done.id}`} variant="secondary">View on store</Button><Button to="/admin" variant="quiet">Back to titles</Button></>}
             >
-              {created.title} is now on the shelf. Fill the form again to add another.
+              {done.title} is now on the shelf. Fill the form again to add another.
             </Notice>
           )}
-          {serverError && <Notice tone="error" title="Couldn't add the title">{serverError}</Notice>}
+          {serverError && <Notice tone="error" title={editing ? "Couldn't save the changes" : "Couldn't add the title"}>{serverError}</Notice>}
           <Field label="Title" value={values.title} onChange={set('title')} error={errors.title} />
           <Field label="Author" value={values.author} onChange={set('author')} error={errors.author} />
-          <Field label="Description" multiline value={values.description} onChange={set('description')} />
+          <Field label="Description" multiline value={values.description} onChange={set('description')} error={errors.description} />
           <Field label="Base price (VND)" inputMode="numeric" value={values.basePrice} onChange={set('basePrice')} error={errors.basePrice} />
-          <Field label="Cover image (optional)" type="file" accept={COVER_ACCEPT} onChange={onCover} error={coverError} />
+          {saved?.imageUrl && <img src={saved.imageUrl} alt="Current cover" className={styles.cover} />}
+          <Field
+            label={editing ? 'Replace cover (optional)' : 'Cover image (optional)'}
+            type="file"
+            accept={COVER_ACCEPT}
+            onChange={onCover}
+            error={coverError}
+          />
           <div className={styles.toolbar}>
-            <Button type="submit" disabled={pending}>{pending ? 'Adding…' : 'Add title'}</Button>
+            <Button type="submit" disabled={pending}>
+              {editing ? (pending ? 'Saving…' : 'Save changes') : (pending ? 'Adding…' : 'Add title')}
+            </Button>
             <Button to="/admin" variant="secondary">Cancel</Button>
           </div>
         </form>

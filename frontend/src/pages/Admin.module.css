@@ -38,3 +38,4 @@
 .fieldError { color: var(--sale); font-size: var(--fs-small); font-weight: 600; }
 .savedItem { padding: var(--s2) 0; border-top: var(--rule-thin); font-variant-numeric: tabular-nums; }
 .hint { margin-top: calc(var(--s1) * -1); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
+.cover { display: block; width: 120px; height: auto; border: var(--rule); }

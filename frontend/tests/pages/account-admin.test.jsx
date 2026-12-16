@@ -6,7 +6,7 @@ import { sampleManga, signInAs, customer, admin } from '../support/fixtures.js'
 import { ApiError } from '../../src/lib/api.js'
 import { listManga, createManga } from '../../src/lib/manga.js'
 
-vi.mock('../../src/lib/manga.js', () => ({ listManga: vi.fn(), getManga: vi.fn(), createManga: vi.fn() }))
+vi.mock('../../src/lib/manga.js', () => ({ listManga: vi.fn(), getManga: vi.fn(), createManga: vi.fn(), updateManga: vi.fn() }))
 vi.mock('../../src/lib/cart.js', () => ({ getCart: vi.fn(async () => ({ id: 1, items: [], subTotal: 0 })), addCartItem: vi.fn(), removeCartItem: vi.fn() }))
 
 describe('Account', () => {
@@ -44,6 +44,7 @@ describe('Admin', () => {
     const table = await screen.findByRole('table')
     expect(within(table).getAllByRole('row')).toHaveLength(4)
     expect(within(table).getByText('45.000 ₫')).toBeTruthy()
+    expect(within(table).getAllByRole('link', { name: 'Edit' })[0].getAttribute('href')).toBe('/admin/titles/m1')
     expect(screen.getByRole('link', { name: 'Add title' }).getAttribute('href')).toBe('/admin/titles/new')
   })
 
