@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { validateLogin, validateSignup, validateTitle, validateFlashSale, validateFlashSaleItem, localToday } from '../../src/lib/validate.js'
+import { validateLogin, validateSignup, validateTitle, validateFlashSale, validateFlashSaleItem, validateCover, localToday } from '../../src/lib/validate.js'
 import { formatPrice } from '../../src/lib/format.js'
 
 describe('validate', () => {
@@ -29,6 +29,27 @@ describe('validate', () => {
     expect(validateTitle({ title: 'T', author: 'A', basePrice: '12.5' }).basePrice).toBe('Enter a whole number of đồng, e.g. 45000')
     expect(validateTitle({ title: 'T', author: 'A', basePrice: '-1' }).basePrice).toBe('Enter a whole number of đồng, e.g. 45000')
     expect(validateTitle({ title: 'T', author: 'A', basePrice: ' 45000 ' })).toEqual({})
+  })
+  it('caps title length and price at the database limits', () => {
+    const ok = { title: 'T', author: 'A', basePrice: '45000' }
+    expect(validateTitle({ ...ok, title: 'x'.repeat(255) })).toEqual({})
+    expect(validateTitle({ ...ok, title: 'x'.repeat(256) }).title).toBe('Title must be 255 characters or fewer')
+    expect(validateTitle({ ...ok, basePrice: '99999999' })).toEqual({})
+    expect(validateTitle({ ...ok, basePrice: '100000000' }).basePrice).toBe('Base price must be 99,999,999 or less')
+  })
+  it('keeps a description that was set', () => {
+    const ok = { title: 'T', author: 'A', basePrice: '45000' }
+    expect(validateTitle({ ...ok, description: '  ' }, { keepDescription: true }).description).toBe("Description can't be removed once set")
+    expect(validateTitle({ ...ok, description: '' })).toEqual({})
+    expect(validateTitle({ ...ok, description: 'New' }, { keepDescription: true })).toEqual({})
+  })
+  it('checks the cover type and size', () => {
+    const file = (type, size) => new File([new Uint8Array(size)], 'c', { type })
+    expect(validateCover(null)).toBeNull()
+    expect(validateCover(file('image/png', 1_048_576))).toBeNull()
+    expect(validateCover(file('image/avif', 10))).toBeNull()
+    expect(validateCover(file('image/png', 1_048_577))).toBe('Cover must be 1 MB or smaller')
+    expect(validateCover(file('image/gif', 10))).toBe('Use a JPEG, PNG, WebP or AVIF image')
   })
   it('checks flash sale fields', () => {
     const today = '2026-12-10'

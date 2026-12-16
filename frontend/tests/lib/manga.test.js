@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { listManga, getManga, createManga } from '../../src/lib/manga.js'
+import { listManga, getManga, createManga, updateManga } from '../../src/lib/manga.js'
 import { login, signup } from '../../src/lib/auth.js'
 
 function spyFetch(body) {
@@ -36,6 +36,19 @@ describe('manga and auth endpoints', () => {
     const cover = new File(['x'], 'c.png', { type: 'image/png' })
     await createManga({ title: 'T', author: 'A', description: null, basePrice: 45000 }, cover)
     expect(spy.mock.calls[0][1].body.get('image').name).toBe('c.png')
+  })
+
+  it('puts an edit as multipart to /api/manga/:id', async () => {
+    const spy = spyFetch({ data: { id: 'm1' } })
+    const input = { title: 'T', author: 'A', description: null, basePrice: 45000 }
+    await updateManga('m1', input)
+    const [url, init] = spy.mock.calls[0]
+    expect(url).toBe('/api/manga/m1')
+    expect(init.method).toBe('PUT')
+    expect(JSON.parse(await init.body.get('manga').text())).toEqual(input)
+    expect(init.body.has('image')).toBe(false)
+    await updateManga('m1', input, new File(['x'], 'c.png', { type: 'image/png' }))
+    expect(spy.mock.calls[1][1].body.get('image').name).toBe('c.png')
   })
 
   it('posts credentials to the auth endpoints', async () => {

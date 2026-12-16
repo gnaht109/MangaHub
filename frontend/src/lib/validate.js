@@ -20,13 +20,29 @@ export function validateSignup(values) {
   return found
 }
 
-export function validateTitle({ title, author, basePrice }) {
+// Limits match the manga table (title VARCHAR(255), price DECIMAL(10,2)); past them the backend answers 500.
+// keepDescription: the backend skips a blank description, so a set one can't be cleared.
+export function validateTitle({ title, author, basePrice, description = '' }, { keepDescription = false } = {}) {
   const errors = {}
   if (!title.trim()) errors.title = 'Title is required'
+  else if (title.trim().length > 255) errors.title = 'Title must be 255 characters or fewer'
   if (!author.trim()) errors.author = 'Author is required'
   if (!basePrice.trim()) errors.basePrice = 'Base price is required'
   else if (!/^\d+$/.test(basePrice.trim())) errors.basePrice = 'Enter a whole number of đồng, e.g. 45000'
+  else if (Number(basePrice.trim()) > 99_999_999) errors.basePrice = 'Base price must be 99,999,999 or less'
+  if (keepDescription && !description.trim()) errors.description = "Description can't be removed once set"
   return errors
+}
+
+// Exactly the types CloudinaryService accepts; Spring's default multipart limit is 1 MB (probed 2026-12-16).
+export const COVER_ACCEPT = 'image/jpeg,image/png,image/webp,image/avif'
+const MAX_COVER_BYTES = 1_048_576
+
+export function validateCover(file) {
+  if (!file) return null
+  if (!COVER_ACCEPT.split(',').includes(file.type)) return 'Use a JPEG, PNG, WebP or AVIF image'
+  if (file.size > MAX_COVER_BYTES) return 'Cover must be 1 MB or smaller'
+  return null
 }
 
 export function localToday() {
