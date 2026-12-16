@@ -9,7 +9,18 @@ describe('validate', () => {
     expect(validateLogin({ email: 'a@b.co', password: 'x' })).toEqual({})
   })
   it('checks signup name', () => {
-    expect(validateSignup({ fullName: ' ', email: 'a@b.co', password: 'x' })).toEqual({ fullName: 'Full name is required' })
+    expect(validateSignup({ fullName: ' ', email: 'a@b.co', password: 'password1' })).toEqual({ fullName: 'Full name is required' })
+  })
+  it('checks the signup password length the backend enforces (8-72)', () => {
+    const v = (password) => validateSignup({ fullName: 'A', email: 'a@b.co', password }).password
+    expect(v('')).toBe('Password is required')
+    expect(v('1234567')).toBe('Password must be at least 8 characters')
+    expect(v('12345678')).toBeUndefined()
+    expect(v('x'.repeat(72))).toBeUndefined()
+    expect(v('x'.repeat(73))).toBe('Password must be 72 characters or fewer')
+  })
+  it('does not apply the signup length rule to login', () => {
+    expect(validateLogin({ email: 'a@b.co', password: 'x' })).toEqual({})
   })
   it('checks title fields and whole-number VND price', () => {
     expect(validateTitle({ title: '', author: '', basePrice: '' })).toEqual({

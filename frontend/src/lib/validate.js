@@ -13,7 +13,11 @@ export function validateLogin({ email, password }) {
 export function validateSignup(values) {
   const errors = {}
   if (!values.fullName.trim()) errors.fullName = 'Full name is required'
-  return { ...errors, ...validateLogin(values) }
+  const found = { ...errors, ...validateLogin(values) }
+  // RegisterRequest: @Size(min = 8, max = 72); login stays lenient for existing accounts.
+  if (!found.password && values.password.length < 8) found.password = 'Password must be at least 8 characters'
+  else if (values.password.length > 72) found.password = 'Password must be 72 characters or fewer'
+  return found
 }
 
 export function validateTitle({ title, author, basePrice }) {

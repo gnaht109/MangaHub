@@ -62,10 +62,20 @@ describe('Signup', () => {
     renderApp('/signup')
     await userEvent.type(screen.getByLabelText('Full name'), 'Minh Nguyen')
     await userEvent.type(screen.getByLabelText('Email'), 'minh@example.com')
+    await userEvent.type(screen.getByLabelText('Password'), 'secret12')
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(signup).toHaveBeenCalledWith({ fullName: 'Minh Nguyen', email: 'minh@example.com', password: 'secret12' })
+    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/'))
+  })
+
+  it('blocks a password shorter than 8 characters before calling the API', async () => {
+    renderApp('/signup')
+    await userEvent.type(screen.getByLabelText('Full name'), 'Minh')
+    await userEvent.type(screen.getByLabelText('Email'), 'minh@example.com')
     await userEvent.type(screen.getByLabelText('Password'), 'secret')
     await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
-    expect(signup).toHaveBeenCalledWith({ fullName: 'Minh Nguyen', email: 'minh@example.com', password: 'secret' })
-    await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/'))
+    expect(screen.getByText('Password must be at least 8 characters')).toBeTruthy()
+    expect(signup).not.toHaveBeenCalled()
   })
 
   it('shows a duplicate email error from the server', async () => {
@@ -73,7 +83,7 @@ describe('Signup', () => {
     renderApp('/signup')
     await userEvent.type(screen.getByLabelText('Full name'), 'Minh')
     await userEvent.type(screen.getByLabelText('Email'), 'minh@example.com')
-    await userEvent.type(screen.getByLabelText('Password'), 'secret')
+    await userEvent.type(screen.getByLabelText('Password'), 'secret12')
     await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
     expect((await screen.findByRole('alert')).textContent).toContain('This email already exists.')
   })
