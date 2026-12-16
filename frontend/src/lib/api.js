@@ -13,8 +13,10 @@ export class ApiError extends Error {
 
 export async function request(path, { method = 'GET', body } = {}) {
   const session = getSession()
+  // FormData goes as-is: the browser sets the multipart Content-Type with its boundary.
+  const multipart = body instanceof FormData
   const headers = {}
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json'
   if (session) headers.Authorization = `Bearer ${session.token}`
 
   let response
@@ -22,7 +24,7 @@ export async function request(path, { method = 'GET', body } = {}) {
     response = await fetch(path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || multipart ? body : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(0, "Can't reach the server.")

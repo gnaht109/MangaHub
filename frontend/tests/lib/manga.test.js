@@ -19,11 +19,23 @@ describe('manga and auth endpoints', () => {
     expect(spy.mock.calls[0][0]).toBe('/api/manga/a%2Fb')
   })
 
-  it('posts a new title', async () => {
+  it('posts a new title as multipart with a JSON "manga" part', async () => {
     const spy = spyFetch({ data: { id: 'm9' } })
     await createManga({ title: 'T', author: 'A', description: null, basePrice: 45000 })
-    expect(spy.mock.calls[0][1].method).toBe('POST')
-    expect(JSON.parse(spy.mock.calls[0][1].body)).toEqual({ title: 'T', author: 'A', description: null, basePrice: 45000 })
+    const [url, init] = spy.mock.calls[0]
+    expect(url).toBe('/api/manga')
+    expect(init.method).toBe('POST')
+    expect(init.body).toBeInstanceOf(FormData)
+    expect(JSON.parse(await init.body.get('manga').text())).toEqual({ title: 'T', author: 'A', description: null, basePrice: 45000 })
+    expect(init.body.has('image')).toBe(false)
+    expect(init.headers['Content-Type']).toBeUndefined()
+  })
+
+  it('adds the cover file as the "image" part', async () => {
+    const spy = spyFetch({ data: { id: 'm9' } })
+    const cover = new File(['x'], 'c.png', { type: 'image/png' })
+    await createManga({ title: 'T', author: 'A', description: null, basePrice: 45000 }, cover)
+    expect(spy.mock.calls[0][1].body.get('image').name).toBe('c.png')
   })
 
   it('posts credentials to the auth endpoints', async () => {

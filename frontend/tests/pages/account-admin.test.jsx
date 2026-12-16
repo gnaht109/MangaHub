@@ -64,7 +64,7 @@ describe('Admin', () => {
     expect(screen.getByRole('button', { name: 'Adding…' }).disabled).toBe(true)
     await userEvent.click(screen.getByRole('button', { name: 'Adding…' }))
     expect(createManga).toHaveBeenCalledTimes(1)
-    expect(createManga).toHaveBeenCalledWith({ title: 'Monster', author: 'Naoki Urasawa', description: null, basePrice: 45000 })
+    expect(createManga).toHaveBeenCalledWith({ title: 'Monster', author: 'Naoki Urasawa', description: null, basePrice: 45000 }, null)
 
     resolve({ id: 'm9', title: 'Monster' })
     expect(await screen.findByText('Title added')).toBeTruthy()

@@ -15,12 +15,14 @@ export default function AdminNewTitle() {
   const [serverError, setServerError] = useState(null)
   const [pending, setPending] = useState(false)
   const [created, setCreated] = useState(null)
+  const [image, setImage] = useState(null)
 
   const set = (name) => (event) => setValues((v) => ({ ...v, [name]: event.target.value }))
 
   async function onSubmit(event) {
     event.preventDefault()
     if (pending) return
+    const form = event.currentTarget
     const found = validateTitle(values)
     setErrors(found)
     if (Object.keys(found).length) return
@@ -33,9 +35,11 @@ export default function AdminNewTitle() {
         author: values.author.trim(),
         description: values.description.trim() || null,
         basePrice: Number(values.basePrice.trim()),
-      })
+      }, image)
       setCreated(manga)
       setValues(EMPTY)
+      setImage(null)
+      form.reset() // clears the file input, which React does not control
     } catch (error) {
       setServerError(error.message)
     } finally {
@@ -61,6 +65,7 @@ export default function AdminNewTitle() {
           <Field label="Author" value={values.author} onChange={set('author')} error={errors.author} />
           <Field label="Description" multiline value={values.description} onChange={set('description')} />
           <Field label="Base price (VND)" inputMode="numeric" value={values.basePrice} onChange={set('basePrice')} error={errors.basePrice} />
+          <Field label="Cover image (optional)" type="file" accept="image/*" onChange={(e) => setImage(e.target.files[0] ?? null)} />
           <div className={styles.toolbar}>
             <Button type="submit" disabled={pending}>{pending ? 'Adding…' : 'Add title'}</Button>
             <Button to="/admin" variant="secondary">Cancel</Button>

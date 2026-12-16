@@ -169,6 +169,50 @@ describe('Catalog and Flash Sale against the backend contract', () => {
   })
 })
 
+describe('Admin add title against the backend contract', () => {
+  beforeEach(() => signInAs(admin))
+  afterEach(() => vi.restoreAllMocks())
+
+  const created = { id: 3, title: 'Monster', author: 'Naoki Urasawa', description: null, basePrice: 45000, imageUrl: null }
+  const routes = () => ({
+    'GET /api/cart': { body: ok(EMPTY_CART) },
+    'POST /api/manga': { body: ok(created) },
+  })
+  async function fill() {
+    await userEvent.type(screen.getByLabelText('Title'), 'Monster')
+    await userEvent.type(screen.getByLabelText('Author'), 'Naoki Urasawa')
+    await userEvent.type(screen.getByLabelText('Base price (VND)'), '45000')
+  }
+
+  it('POSTs multipart: a JSON "manga" part and no hand-set Content-Type', async () => {
+    backend = stubBackend(routes())
+    renderApp('/admin/titles/new')
+    await fill()
+    await userEvent.click(screen.getByRole('button', { name: 'Add title' }))
+    expect(await screen.findByText('Title added')).toBeTruthy()
+    const post = backend.calls.find((c) => c.method === 'POST')
+    expect(post.body).toBeInstanceOf(FormData)
+    const part = post.body.get('manga')
+    expect(part.type).toBe('application/json')
+    expect(JSON.parse(await part.text())).toEqual({ title: 'Monster', author: 'Naoki Urasawa', description: null, basePrice: 45000 })
+    expect(post.body.has('image')).toBe(false)
+    expect(post.headers['Content-Type']).toBeUndefined()
+    expect(post.headers.Authorization).toMatch(/^Bearer /)
+  })
+
+  it('sends the chosen cover as the "image" part', async () => {
+    backend = stubBackend(routes())
+    renderApp('/admin/titles/new')
+    await fill()
+    const cover = new File(['jpg-bytes'], 'monster.jpg', { type: 'image/jpeg' })
+    await userEvent.upload(screen.getByLabelText('Cover image (optional)'), cover)
+    await userEvent.click(screen.getByRole('button', { name: 'Add title' }))
+    await screen.findByText('Title added')
+    const post = backend.calls.find((c) => c.method === 'POST')
+    expect(post.body.get('image').name).toBe('monster.jpg')
+  })
+})
+
 describe('Admin flash sale create flow against the backend contract', () => {
   beforeEach(() => {
     signInAs(admin)
