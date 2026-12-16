@@ -45,13 +45,13 @@ describe('Header and layout', () => {
   })
 
   it.each([
-    ['empty', () => getCart.mockResolvedValue({ id: 1, items: [], subTotal: 0 }), true],
-    ['errored', () => getCart.mockRejectedValue(new Error('x')), true],
-  ])('shows a plain Cart link when %s', async (_, setup, signedIn) => {
+    ['empty', () => getCart.mockResolvedValue({ id: 1, items: [], subTotal: 0 })],
+    ['errored', () => getCart.mockRejectedValue(new Error('x'))],
+  ])('shows a plain Cart link when %s', async (_, setup) => {
     setup()
-    if (signedIn) signInAs(customer)
+    signInAs(customer)
     renderApp('/nowhere')
-    await waitFor(() => expect(getCart).toHaveBeenCalledTimes(signedIn ? 1 : 0))
+    await waitFor(() => expect(getCart).toHaveBeenCalledTimes(1))
     await new Promise((r) => setTimeout(r, 0))
     expect(screen.getByRole('link', { name: 'Cart' })).toBeTruthy()
   })
