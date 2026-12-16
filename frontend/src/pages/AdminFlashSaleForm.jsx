@@ -110,12 +110,8 @@ function ReadOnlyItem({ item }) {
   return <p className={styles.savedItem}>{item.mangaTitle} · {formatPrice(item.discountedPrice)} · {item.stockQuantity} units</p>
 }
 
+// Layout keys every page by pathname, so a new id always mounts a fresh form.
 export default function AdminFlashSaleForm() {
-  const { id } = useParams()
-  return <FlashSaleForm key={id ?? 'new'} />
-}
-
-function FlashSaleForm() {
   const { id } = useParams()
   const saleId = Number(id)
   const editing = id !== undefined
