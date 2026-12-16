@@ -1,4 +1,4 @@
-![CI](https://github.com/gnaht109/MangaHub/actions/workflows/ci.yml/badge.svg)
+
 # MangaHub
 
 ## Highlights
@@ -14,7 +14,7 @@ A manga store with limited-time **flash sales**, built to stay correct when many
 customers click "buy" at the same moment: no overselling, no double payments,
 no duplicate orders.
 
-<!-- TODO: add a CI badge after setting up GitHub Actions -->
+![CI](https://github.com/gnaht109/MangaHub/actions/workflows/ci.yml/badge.svg)
 
 ## Screenshots
 
