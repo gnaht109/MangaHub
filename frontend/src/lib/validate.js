@@ -20,13 +20,14 @@ export function validateSignup(values) {
   return found
 }
 
-// Limits match the manga table (title VARCHAR(255), price DECIMAL(10,2)); past them the backend answers 500.
+// Limits match the manga table (title/author VARCHAR(255), price DECIMAL(10,2)); past them the backend fails with a database error.
 // keepDescription: the backend skips a blank description, so a set one can't be cleared.
 export function validateTitle({ title, author, basePrice, description = '' }, { keepDescription = false } = {}) {
   const errors = {}
   if (!title.trim()) errors.title = 'Title is required'
   else if (title.trim().length > 255) errors.title = 'Title must be 255 characters or fewer'
   if (!author.trim()) errors.author = 'Author is required'
+  else if (author.trim().length > 255) errors.author = 'Author must be 255 characters or fewer'
   if (!basePrice.trim()) errors.basePrice = 'Base price is required'
   else if (!/^\d+$/.test(basePrice.trim())) errors.basePrice = 'Enter a whole number of đồng, e.g. 45000'
   else if (Number(basePrice.trim()) > 99_999_999) errors.basePrice = 'Base price must be 99,999,999 or less'

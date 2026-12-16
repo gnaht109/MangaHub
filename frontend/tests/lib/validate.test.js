@@ -34,6 +34,8 @@ describe('validate', () => {
     const ok = { title: 'T', author: 'A', basePrice: '45000' }
     expect(validateTitle({ ...ok, title: 'x'.repeat(255) })).toEqual({})
     expect(validateTitle({ ...ok, title: 'x'.repeat(256) }).title).toBe('Title must be 255 characters or fewer')
+    expect(validateTitle({ ...ok, author: 'x'.repeat(255) })).toEqual({})
+    expect(validateTitle({ ...ok, author: 'x'.repeat(256) }).author).toBe('Author must be 255 characters or fewer')
     expect(validateTitle({ ...ok, basePrice: '99999999' })).toEqual({})
     expect(validateTitle({ ...ok, basePrice: '100000000' }).basePrice).toBe('Base price must be 99,999,999 or less')
   })
