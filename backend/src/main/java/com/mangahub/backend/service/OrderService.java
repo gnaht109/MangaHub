@@ -50,7 +50,7 @@ public class OrderService {
     OrderMapper mapper;
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public OrderResponse checkout(Long userId, OrderCreateRequest request) {
+    public OrderResponse checkout(Long userId) {
         // Lock this user's cart row: this user's checkouts now run one at a time.
         Cart cart = cartRepository.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new AppException(ErrorCode.CART_NOT_FOUND));

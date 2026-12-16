@@ -39,11 +39,10 @@ public class OrderController {
     OrderService orderService;
 
     @PostMapping("/checkout")    
-    public ApiResponse<OrderResponse> checkout(@AuthenticationPrincipal UserDetailsImpl user,
-                                               @Valid OrderCreateRequest request) {
+    public ApiResponse<OrderResponse> checkout(@AuthenticationPrincipal UserDetailsImpl user) {
             return ApiResponse.<OrderResponse>builder()
                             .message("Order placed successfully")
-                            .data(orderService.checkout(user.getId(), request))
+                            .data(orderService.checkout(user.getId()))
                             .build();
     }
 
