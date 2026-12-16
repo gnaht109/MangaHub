@@ -42,6 +42,9 @@ services:
       JAVA_TOOL_OPTIONS: -Duser.timezone=Asia/Ho_Chi_Minh
       SPRING_REDIS_HOST: redis
       APP_CACHE_ENABLED: ${APP_CACHE_ENABLED:-true}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
     ports:
       - "8080:8080"      # exposes Swagger and direct API access; remove when deploying
 
