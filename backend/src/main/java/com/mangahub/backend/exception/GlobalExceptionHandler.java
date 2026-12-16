@@ -1,13 +1,19 @@
 package com.mangahub.backend.exception;
 
 import java.nio.file.AccessDeniedException;
+
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import com.mangahub.backend.dto.response.ApiResponse;
+import org.springframework.security.core.AuthenticationException;
+import io.jsonwebtoken.JwtException;
 import lombok.extern.slf4j.Slf4j;
 
 
@@ -74,6 +80,30 @@ public class GlobalExceptionHandler{
                 .body(ApiResponse.<Void>builder()
                         .code(ErrorCode.INVALID_INPUT.getCode())
                         .message(message)
+                        .build());
+    }
+
+    @ExceptionHandler({
+        DataIntegrityViolationException.class,
+        ObjectOptimisticLockingFailureException.class,
+        PessimisticLockingFailureException.class
+    })
+    ResponseEntity<ApiResponse<Void>> handlingConflict(Exception ex) {
+        log.warn("Concurrent modification conflict", ex);   // keep this log, or real bugs hide behind 409s
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(
+                ApiResponse.<Void>builder()
+                        .code(409)
+                        .message("Someone else changed this at the same time. Please try again.")
+                        .build());
+    }
+
+    @ExceptionHandler({JwtException.class, AuthenticationException.class})
+    ResponseEntity<ApiResponse<Void>> handlingAuth(Exception ex) {
+        ErrorCode errorCode = ErrorCode.UNAUTHORIZED;
+        return ResponseEntity.status(errorCode.getStatusCode()).body(
+                ApiResponse.<Void>builder()
+                        .code(errorCode.getCode())
+                        .message(errorCode.getMessage())
                         .build());
     }
 

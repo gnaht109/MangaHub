@@ -67,6 +67,11 @@ public interface FlashSaleMapper {
 
     @AfterMapping 
     default void resolveStatus(FlashSale source, @MappingTarget FlashSaleResponse target) {
+        if(source.getStatus() == FlashSaleStatus.CANCELLED) {
+            target.setStatus(FlashSaleStatus.CANCELLED);
+            return;
+        }
+        
         LocalDate today = LocalDate.now();
 
         if(today.isBefore(source.getStartDate())) {

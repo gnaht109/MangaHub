@@ -39,6 +39,9 @@ public class Manga {
  
     @Column(columnDefinition = "TEXT")
     String description;
+
+    @Column(name = "cover_image")
+    String imageUrl;
  
     // The normal catalog price, separate from whatever discounted price
     // a FlashSaleItem gives it during a specific event.

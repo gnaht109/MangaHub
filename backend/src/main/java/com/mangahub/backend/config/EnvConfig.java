@@ -18,6 +18,9 @@ public class EnvConfig {
         setIfPresent(dotenv, "SPRING_DATASOURCE_PASSWORD");
         setIfPresent(dotenv, "JWT_SECRET_KEY");
         setIfPresent(dotenv, "JWT_EXPIRATION");
+        setIfPresent(dotenv, "CLOUDINARY_CLOUD_NAME");
+        setIfPresent(dotenv, "CLOUDINARY_API_KEY");
+        setIfPresent(dotenv, "CLOUDINARY_API_SECRET");
     }
 
     private static void setIfPresent(Dotenv dotenv, String key) {

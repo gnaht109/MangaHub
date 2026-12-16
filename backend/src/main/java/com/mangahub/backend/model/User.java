@@ -1,6 +1,8 @@
 package com.mangahub.backend.model;
 
 import java.time.Instant;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.mangahub.backend.enums.UserRole;
 import lombok.AccessLevel;
 import jakarta.persistence.*;
@@ -31,6 +33,8 @@ public class User {
     @Column(nullable = false, unique = true)
     String email;
 
+    //Defense in depth in the User entity, so the hash can never be serialized even if someone returns the entity again by mistake
+    @JsonIgnore
     @Column(name = "password_hash", nullable = false)
     String password;
 
