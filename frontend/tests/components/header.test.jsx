@@ -18,7 +18,7 @@ describe('Header and layout', () => {
     const nav = screen.getByRole('navigation', { name: 'Main' })
     expect(nav.textContent).toContain('Catalog')
     expect(nav.textContent).toContain('Flash Sale')
-    expect(nav.textContent).toContain('Cart')
+    expect(screen.queryByRole('link', { name: /^Cart/ })).toBeNull()
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull()
   })
@@ -47,7 +47,6 @@ describe('Header and layout', () => {
   it.each([
     ['empty', () => getCart.mockResolvedValue({ id: 1, items: [], subTotal: 0 }), true],
     ['errored', () => getCart.mockRejectedValue(new Error('x')), true],
-    ['signed out', () => {}, false],
   ])('shows a plain Cart link when %s', async (_, setup, signedIn) => {
     setup()
     if (signedIn) signInAs(customer)
@@ -55,6 +54,12 @@ describe('Header and layout', () => {
     await waitFor(() => expect(getCart).toHaveBeenCalledTimes(signedIn ? 1 : 0))
     await new Promise((r) => setTimeout(r, 0))
     expect(screen.getByRole('link', { name: 'Cart' })).toBeTruthy()
+  })
+
+  it('hides the Cart link for admins', () => {
+    signInAs(admin)
+    renderApp('/nowhere')
+    expect(screen.queryByRole('link', { name: /^Cart/ })).toBeNull()
   })
 
   it('submits header search to the catalog query', async () => {

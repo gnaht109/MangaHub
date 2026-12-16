@@ -46,7 +46,7 @@ export default function Header() {
         <div id="site-menu" className={cx(styles.menu, open && styles.open)}>
           <nav aria-label="Main">
             <ul className={styles.nav}>
-              {NAV.map((item) => (
+              {NAV.filter((item) => item.to !== '/cart' || (user && !isAdmin)).map((item) => (
                 <li key={item.to}>
                   <NavLink to={item.to} end={item.end} className={linkClass} onClick={close}>{item.label}
                     {item.to === '/cart' && count > 0 && (
