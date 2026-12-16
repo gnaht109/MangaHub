@@ -199,7 +199,7 @@ function FlashSaleForm() {
     setServerError(null)
     try {
       await cancelFlashSale(saleId)
-      navigate('/admin/flash-sales', { state: { notice: `"${values.name}" was cancelled. The store may still show the sale until the backend is fixed.` } })
+      navigate('/admin/flash-sales', { state: { notice: `"${values.name}" was cancelled.` } })
     } catch (error) {
       setServerError(error.message)
       setPending(false)
@@ -268,7 +268,7 @@ function FlashSaleForm() {
     }
   }
 
-  const ended = status === 'ENDED'
+  const ended = status === 'ENDED' || status === 'CANCELLED' // backend refuses writes to both
   const editable = editing && !ended
   return (
     <>

@@ -6,7 +6,9 @@ import Button from '../components/Button.jsx'
 import Notice from '../components/Notice.jsx'
 import styles from './Admin.module.css'
 
-const STATUS = { ACTIVE: 'Active', UPCOMING: 'Upcoming', ENDED: 'Ended' }
+const STATUS = { ACTIVE: 'Active', UPCOMING: 'Upcoming', ENDED: 'Ended', CANCELLED: 'Cancelled' }
+// The backend refuses writes to ended and cancelled sales.
+const CLOSED = new Set(['ENDED', 'CANCELLED'])
 const stockLeft = (sale) => sale.items.reduce((sum, i) => sum + Math.max(0, i.availableStock), 0)
 
 export default function AdminFlashSales() {
@@ -50,7 +52,7 @@ export default function AdminFlashSales() {
                   <td>{sale.startDate} – {sale.endDate}</td>
                   <td>{STATUS[sale.status] ?? sale.status}</td>
                   <td className={styles.num}>{stockLeft(sale)}</td>
-                  <td>{sale.status !== 'ENDED' && <Link to={`/admin/flash-sales/${sale.id}`}>Edit<span className="visually-hidden"> {sale.name}</span></Link>}</td>
+                  <td>{!CLOSED.has(sale.status) && <Link to={`/admin/flash-sales/${sale.id}`}>Edit<span className="visually-hidden"> {sale.name}</span></Link>}</td>
                 </tr>
               ))}
             </tbody>

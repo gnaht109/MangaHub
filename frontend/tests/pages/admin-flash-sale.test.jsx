@@ -58,6 +58,15 @@ describe('Admin flash sales', () => {
     expect(within(rows[3]).getByRole('link', { name: /Edit/ }).getAttribute('href')).toBe('/admin/flash-sales/9')
   })
 
+  it('labels a cancelled sale and offers no Edit', async () => {
+    listFlashSales.mockResolvedValue([{ id: 10, name: 'Pulled drop', startDate: '2026-12-01', endDate: '2026-12-20', status: 'CANCELLED', items: [item(4, 2)] }])
+    signInAs(admin)
+    renderApp('/admin/flash-sales')
+    const row = within(await screen.findByRole('table')).getAllByRole('row')[1]
+    expect(within(row).getByText('Cancelled')).toBeTruthy()
+    expect(within(row).queryByRole('link', { name: /Edit/ })).toBeNull()
+  })
+
   it('blocks customers', () => {
     signInAs(customer)
     renderApp('/admin/flash-sales')
@@ -539,7 +548,7 @@ describe('Admin flash sale edit flow', () => {
       expect(location()).toBe('/admin/flash-sales/7')
     })
 
-    it('cancels, goes to the list and explains the store caveat', async () => {
+    it('cancels, goes to the list and confirms it', async () => {
       confirm.mockReturnValue(true)
       cancelFlashSale.mockResolvedValue(sale())
       renderApp('/admin/flash-sales/7')
@@ -547,7 +556,8 @@ describe('Admin flash sale edit flow', () => {
       expect(await screen.findByRole('heading', { level: 1, name: 'Admin · Flash sales' })).toBeTruthy()
       expect(cancelFlashSale).toHaveBeenCalledWith(7)
       expect(location()).toBe('/admin/flash-sales')
-      expect(screen.getByText(/may still show the sale/)).toBeTruthy()
+      expect(screen.getByText('"Winter" was cancelled.')).toBeTruthy()
+      expect(screen.queryByText(/backend/)).toBeNull()
     })
 
     it('shows a cancel failure on the page', async () => {
@@ -560,8 +570,8 @@ describe('Admin flash sale edit flow', () => {
     })
   })
 
-  it('is read-only for an ended sale', async () => {
-    listFlashSales.mockResolvedValue([sale({ status: 'ENDED' })])
+  it.each(['ENDED', 'CANCELLED'])('is read-only for a %s sale', async (status) => {
+    listFlashSales.mockResolvedValue([sale({ status })])
     renderApp('/admin/flash-sales/7')
     await screen.findByText(/One Piece/)
     for (const name of ['Save sale', 'Add item', 'Cancel sale']) expect(screen.queryByRole('button', { name })).toBeNull()
