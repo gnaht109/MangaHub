@@ -8,5 +8,5 @@ import java.lang.annotation.Target;
 
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
-@CacheEvict(cacheNames = {"mangasAll", "mangasById"}, allEntries = true)
+@CacheEvict(cacheNames = {"mangasAll", "mangaById"}, allEntries = true)
 public @interface EvictMangaCaches {}
