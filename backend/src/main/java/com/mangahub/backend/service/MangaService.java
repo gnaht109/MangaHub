@@ -89,12 +89,12 @@ public class MangaService {
         if(basePrice != null) {
             manga.setBasePrice(basePrice);
         }
-        if(request.isClearDescription()) {
+        if(Boolean.TRUE.equals(request.getClearDescription())) {
             manga.setDescription(null);
         } else if(description != null) {
             manga.setDescription(description);
         }
-        if(request.isClearImageUrl()) {
+        if(Boolean.TRUE.equals(request.getClearImageUrl())) {
             manga.setImageUrl(null);
         }
         if(image != null && !image.isEmpty()) {

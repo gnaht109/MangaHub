@@ -25,9 +25,9 @@ public class MangaUpdateRequest {
 
     BigDecimal basePrice;
 
-    @Builder.Default
-    boolean clearDescription = false;
-
-    @Builder.Default
-    boolean clearImageUrl = false;
+    // Boxed on purpose: Jackson may bind through the all-args constructor, where a flag the
+    // client leaves out arrives as null; a primitive boolean turns that into a 500.
+    // null and false both mean "keep".
+    Boolean clearDescription;
+    Boolean clearImageUrl;
 }
