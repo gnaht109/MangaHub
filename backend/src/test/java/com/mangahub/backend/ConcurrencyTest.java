@@ -138,7 +138,7 @@ class ConcurrencyTest {
         cartRepository.save(cart);
 
         List<Outcome> outcomes = fireAtOnce(10, i -> () ->
-                orderService.checkout(buyer.getId(), new OrderCreateRequest()));
+                orderService.checkout(buyer.getId()));
 
         assertOnlyBusinessFailures(outcomes);
         assertThat(outcomes).allMatch(Outcome::ok);   // every click got an answer

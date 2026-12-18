@@ -24,4 +24,10 @@ public class MangaUpdateRequest {
     String imageUrl;
 
     BigDecimal basePrice;
+
+    @Builder.Default
+    boolean clearDescription = false;
+
+    @Builder.Default
+    boolean clearImageUrl = false;
 }

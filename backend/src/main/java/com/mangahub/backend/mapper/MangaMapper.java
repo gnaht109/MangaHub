@@ -16,7 +16,6 @@ public interface MangaMapper {
     MangaMapper INSTANCE = Mappers.getMapper(MangaMapper.class);
 
     @Mapping(target = "id", ignore = true)
-    @Mapping(target = "imageUrl", ignore = true)
     Manga toEntityManga(MangaCreateRequest request);
 
     MangaResponse toMangaResponse(Manga manga);

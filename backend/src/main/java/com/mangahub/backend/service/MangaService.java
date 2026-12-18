@@ -65,7 +65,7 @@ public class MangaService {
 
         // clean up cart items and flash sale items to prevent foreign key constraints
         cartItemRepository.deleteByMangaId(mangaId);
-        flashSaleItemRepository.deleteAllById(mangaId);
+        flashSaleItemRepository.deleteAllByMangaId(mangaId);
 
         mangaRepository.delete(manga);
     }
@@ -86,11 +86,16 @@ public class MangaService {
         if(author != null && !author.isBlank()) {
             manga.setAuthor(author);
         }
-        if(description != null && !description.isBlank()) {
-            manga.setDescription(description);
-        }
         if(basePrice != null) {
             manga.setBasePrice(basePrice);
+        }
+        if(request.isClearDescription()) {
+            manga.setDescription(null);
+        } else if(description != null) {
+            manga.setDescription(description);
+        }
+        if(request.isClearImageUrl()) {
+            manga.setImageUrl(null);
         }
         if(image != null && !image.isEmpty()) {
             String imageUrl = cloudinaryService.uploadMangaImage(image);
