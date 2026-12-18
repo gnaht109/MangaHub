@@ -69,7 +69,7 @@ export default function Cart() {
           <dl className={styles.totals}>
             <dt>Subtotal</dt><dd>{cart ? formatPrice(cart.subTotal) : '—'}</dd>
           </dl>
-          <Button disabled>Checkout opens soon</Button>
+          {cart?.items.length > 0 && <Button to="/checkout">Checkout</Button>}
         </aside>
       </div>
     </>

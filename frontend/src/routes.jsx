@@ -13,6 +13,7 @@ import AdminFlashSaleForm from './pages/AdminFlashSaleForm.jsx'
 import AdminNewTitle from './pages/AdminNewTitle.jsx'
 import FlashSale from './pages/FlashSale.jsx'
 import Cart from './pages/Cart.jsx'
+import Checkout from './pages/Checkout.jsx'
 
 export default function AppRoutes() {
   return (
@@ -31,6 +32,7 @@ export default function AppRoutes() {
         <Route path="admin/flash-sales/:id" element={<RequireAuth role="ADMIN"><AdminFlashSaleForm /></RequireAuth>} />
         <Route path="flash-sale" element={<FlashSale />} />
         <Route path="cart" element={<RequireAuth><Cart /></RequireAuth>} />
+        <Route path="checkout" element={<RequireAuth><Checkout /></RequireAuth>} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

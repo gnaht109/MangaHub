@@ -31,7 +31,7 @@ describe('Cart page', () => {
     expect(within(row).getByText('50.000 ₫')).toBeTruthy()
     const summary = screen.getByRole('complementary', { name: 'Summary' })
     expect(within(summary).getByText('72.000 ₫')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Checkout opens soon' }).disabled).toBe(true)
+    expect(screen.getByRole('link', { name: 'Checkout' }).getAttribute('href')).toBe('/checkout')
   })
 
   it('removes an item and shows the returned cart', async () => {
@@ -100,6 +100,7 @@ describe('Cart page', () => {
     expect(await screen.findByText('Your cart is empty.')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Browse catalog' }).getAttribute('href')).toBe('/')
     expect(screen.queryByText(/being built/)).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Checkout' })).toBeNull()
   })
 
   it('shows a load error and refetches on Try again', async () => {
