@@ -6,10 +6,10 @@ import { signInAs, customer } from '../support/fixtures.js'
 import { ApiError } from '../../src/lib/api.js'
 import { clearSession } from '../../src/lib/session.js'
 import { getCart } from '../../src/lib/cart.js'
-import { placeOrder } from '../../src/lib/order.js'
+import { placeOrder, confirmedOrder } from '../../src/lib/order.js'
 
 vi.mock('../../src/lib/cart.js', () => ({ getCart: vi.fn(), addCartItem: vi.fn(), removeCartItem: vi.fn(), setCartItemQuantity: vi.fn() }))
-vi.mock('../../src/lib/order.js', async (importActual) => ({ ...(await importActual()), placeOrder: vi.fn() }))
+vi.mock('../../src/lib/order.js', async (importActual) => ({ ...(await importActual()), placeOrder: vi.fn(), confirmedOrder: vi.fn() }))
 
 const item = (mangaId, title, quantity, unitPrice) => ({ id: `c-${mangaId}`, mangaId, title, quantity, unitPrice, lineTotal: quantity * unitPrice })
 const full = {
@@ -120,7 +120,7 @@ describe('Checkout page', () => {
   })
 })
 
-const confirmedOrder = {
+const placed = {
   id: 42,
   status: 'CONFIRMED',
   totalAmount: 72000,
@@ -160,7 +160,7 @@ describe('Placing the order', () => {
 
     const calls = getCart.mock.calls.length
     getCart.mockResolvedValue(empty) // the backend cleared the cart on pay
-    resolve(confirmedOrder)
+    resolve(placed)
     expect(await screen.findByRole('heading', { level: 1, name: 'Order confirmed' })).toBeTruthy()
     expect(screen.getByText('Order #42 confirmed')).toBeTruthy()
     expect(screen.getByText('Đảo Hải Tặc × 2')).toBeTruthy()
@@ -214,8 +214,68 @@ describe('Placing the order', () => {
     await userEvent.click(placeButton())
     expect(screen.getByRole('button', { name: 'Placing order…' })).toBeTruthy()
     expect(screen.queryByRole('alert')).toBeNull()
-    resolve(confirmedOrder)
+    resolve(placed)
     expect(await screen.findByRole('heading', { level: 1, name: 'Order confirmed' })).toBeTruthy()
   })
 })
+
+const uncertain = () => Object.assign(new ApiError(0, "Can't reach the server."), { uncertain: true, orderId: 42 })
+
+describe('An uncertain order', () => {
+  beforeEach(() => {
+    signInAs(customer)
+    getCart.mockResolvedValue(full)
+  })
+
+  it('says the outcome is unknown and finds the order on Check order', async () => {
+    placeOrder.mockRejectedValue(uncertain())
+    confirmedOrder.mockResolvedValue(placed)
+    renderApp('/checkout')
+    await fillForm()
+    getCart.mockResolvedValue(empty) // the pay committed after all and cleared the cart
+    await userEvent.click(placeButton())
+    const alert = await screen.findByRole('alert')
+    expect(within(alert).getByText("We couldn't confirm your order")).toBeTruthy()
+    expect(within(alert).getByText(/Check it before you try again/)).toBeTruthy()
+    await userEvent.click(within(alert).getByRole('button', { name: 'Check order' }))
+    expect(confirmedOrder).toHaveBeenCalledWith(42)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Order confirmed' })).toBeTruthy()
+  })
+
+  it('checks the earlier order before placing again', async () => {
+    placeOrder.mockRejectedValue(uncertain())
+    confirmedOrder.mockResolvedValue(placed)
+    renderApp('/checkout')
+    await fillForm()
+    await userEvent.click(placeButton())
+    await screen.findByRole('alert')
+    await userEvent.click(placeButton())
+    expect(await screen.findByRole('heading', { level: 1, name: 'Order confirmed' })).toBeTruthy()
+    expect(placeOrder).toHaveBeenCalledTimes(1)
+  })
+
+  it('lets the buyer place it again when the earlier order did not confirm', async () => {
+    placeOrder.mockRejectedValueOnce(uncertain()).mockResolvedValueOnce(placed)
+    confirmedOrder.mockResolvedValue(null)
+    renderApp('/checkout')
+    await fillForm()
+    await userEvent.click(placeButton())
+    const alert = await screen.findByRole('alert')
+    await userEvent.click(within(alert).getByRole('button', { name: 'Check order' }))
+    expect(await screen.findByText("Order #42 isn't confirmed. You can place it again.")).toBeTruthy()
+    await userEvent.click(placeButton())
+    expect(await screen.findByRole('heading', { level: 1, name: 'Order confirmed' })).toBeTruthy()
+    expect(placeOrder).toHaveBeenCalledTimes(2)
+  })
+
+  it('moves focus to the confirmation heading', async () => {
+    placeOrder.mockResolvedValue(placed)
+    renderApp('/checkout')
+    await fillForm()
+    await userEvent.click(placeButton())
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Order confirmed' })
+    expect(document.activeElement).toBe(heading)
+  })
+})
+
 

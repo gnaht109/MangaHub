@@ -5,7 +5,7 @@ import Field from '../components/Field.jsx'
 import Notice from '../components/Notice.jsx'
 import { useCart } from '../cart/CartContext.jsx'
 import { formatPrice } from '../lib/format.js'
-import { PAYMENT_METHODS, placeOrder } from '../lib/order.js'
+import { PAYMENT_METHODS, placeOrder, confirmedOrder } from '../lib/order.js'
 import { validateCheckout } from '../lib/validate.js'
 import shells from './Shells.module.css'
 import styles from './Checkout.module.css'
@@ -18,6 +18,8 @@ export default function Checkout() {
   const [pending, setPending] = useState(false)
   const [order, setOrder] = useState(null)
   const [placeError, setPlaceError] = useState(null)
+  // Id of an order whose pay got no clear answer: check it before creating another.
+  const [unsureId, setUnsureId] = useState(null)
   const inFlight = useRef(false)
 
   // Place order works from the server's cart, so show the latest one (expired reservations, other tabs).
@@ -29,14 +31,35 @@ export default function Checkout() {
     const found = validateCheckout(values)
     setErrors(found)
     if (Object.keys(found).length > 0) return
+    await run(async () => {
+      const earlier = unsureId && (await confirmedOrder(unsureId))
+      if (earlier) return earlier
+      setUnsureId(null)
+      return placeOrder({ shippingAddress: values.shippingAddress.trim(), paymentMethod: values.paymentMethod })
+    })
+  }
+
+  async function checkOrder() {
+    if (inFlight.current) return
+    const id = unsureId
+    await run(async () => {
+      const earlier = await confirmedOrder(id)
+      if (earlier) return earlier
+      setUnsureId(null)
+      throw new Error(`Order #${id} isn't confirmed. You can place it again.`)
+    })
+  }
+
+  async function run(attempt) {
     inFlight.current = true
     setPending(true)
     setPlaceError(null)
     try {
-      setOrder(await placeOrder({ shippingAddress: values.shippingAddress.trim(), paymentMethod: values.paymentMethod }))
+      setOrder(await attempt())
     } catch (failure) {
       // Lost races (sold out, sale ended, reservation expired) land here with the server's message.
       setPlaceError(failure)
+      if (failure.uncertain) setUnsureId(failure.orderId)
     } finally {
       inFlight.current = false
       setPending(false)
@@ -110,7 +133,12 @@ export default function Checkout() {
     <>
       <PageTitle>Checkout</PageTitle>
       <div className={`page ${shells.body}`}>
-        {placeError && (
+        {placeError && unsureId && (
+          <Notice tone="error" title="We couldn't confirm your order" action={<Button variant="secondary" disabled={pending} onClick={checkOrder}>Check order</Button>}>
+            {`${placeError.message} The order may still have gone through. Check it before you try again.`}
+          </Notice>
+        )}
+        {placeError && !unsureId && (
           <Notice tone="error" title="Couldn't place your order" action={<Button to="/cart" variant="secondary">Back to cart</Button>}>
             {placeError.message}
           </Notice>
@@ -125,7 +153,7 @@ function Confirmation({ order }) {
   const payment = PAYMENT_METHODS.find((method) => method.value === order.paymentMethod)?.label ?? order.paymentMethod
   return (
     <>
-      <PageTitle>Order confirmed</PageTitle>
+      <PageTitle focusOnMount>Order confirmed</PageTitle>
       <div className={`page ${shells.body}`}>
         <Notice title={`Order #${order.id} confirmed`} action={<Button to="/">Back to catalog</Button>} />
         <dl className={styles.receipt}>

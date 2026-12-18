@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { checkout, payOrder, getOrder, placeOrder, PAYMENT_METHODS } from '../../src/lib/order.js'
+import { checkout, payOrder, getOrder, placeOrder, confirmedOrder, PAYMENT_METHODS } from '../../src/lib/order.js'
 import { ApiError } from '../../src/lib/api.js'
 
 const reply = (status, body) => async () => new Response(JSON.stringify(body), { status })
@@ -84,3 +84,37 @@ describe('placeOrder', () => {
     expect(spy).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('when the pay outcome is unknown', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('marks an unanswered pay as uncertain with its order id', async () => {
+    // The pay may still be committing when the lookup reads PENDING.
+    queueFetch(ok(pending), async () => { throw new TypeError('Failed to fetch') }, ok(pending))
+    const error = await placeOrder(input).catch((e) => e)
+    expect([error.status, error.uncertain, error.orderId]).toEqual([0, true, 7])
+  })
+
+  it('marks a server error on pay as uncertain', async () => {
+    queueFetch(ok(pending), fail(500, 'An unexpected error occurred.'), ok(pending))
+    const error = await placeOrder(input).catch((e) => e)
+    expect([error.status, error.uncertain, error.orderId]).toEqual([500, true, 7])
+  })
+
+  it('does not mark a lost race as uncertain', async () => {
+    queueFetch(ok(pending), fail(409, 'This flash sale item is out of stock.'), ok(pending))
+    const error = await placeOrder(input).catch((e) => e)
+    expect([error.uncertain, error.orderId]).toEqual([false, 7])
+  })
+
+  it.each([
+    ['confirmed', ok(confirmed), confirmed],
+    ['still pending', ok(pending), null],
+    ['unreachable', fail(500, 'An unexpected error occurred.'), null],
+  ])('confirmedOrder returns the order only when %s is CONFIRMED', async (_, answer, expected) => {
+    const spy = queueFetch(answer)
+    expect(await confirmedOrder(7)).toEqual(expected)
+    expect(spy.mock.calls[0][0]).toBe('/api/order/7')
+  })
+})
+
