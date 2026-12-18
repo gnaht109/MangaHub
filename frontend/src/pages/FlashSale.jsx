@@ -25,7 +25,9 @@ function SaleItem({ item, upcoming }) {
     <li>
       <Link to={`/manga/${manga.id}`} className={sale.card}>
         <div className={sale.jacket}>
-          <span className={cx('condensed', sale.proof)} aria-hidden="true">{manga.title}</span>
+          {manga.imageUrl
+            ? <img src={manga.imageUrl} alt="" className={sale.cover} />
+            : <span className={cx('condensed', sale.proof)} aria-hidden="true">{manga.title}</span>}
           <Obi variant={item.soldOut ? 'soldout' : upcoming ? 'upcoming' : 'sale'} className={sale.obi}>
             {item.soldOut ? <span className={sale.price}>Sold out</span> : (
               <>

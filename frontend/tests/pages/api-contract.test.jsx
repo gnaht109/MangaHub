@@ -165,6 +165,7 @@ describe('Catalog and Flash Sale against the backend contract', () => {
       expect(screen.getByText('1 Dec – 8 Dec')).toBeTruthy()
       expect(screen.getByText('7 days left')).toBeTruthy()
       expect(within(screen.getByRole('link', { name: /One Piece/ })).getByText('4 left')).toBeTruthy()
+      expect(screen.getByRole('link', { name: /One Piece/ }).querySelector('img').getAttribute('src')).toBe(MANGA_1.imageUrl)
     })
   })
 })
