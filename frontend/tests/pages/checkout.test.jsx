@@ -119,3 +119,102 @@ describe('Checkout page', () => {
     expect(screen.getByTestId('location').textContent).toBe('/login?next=%2Fcheckout')
   })
 })
+
+const confirmedOrder = {
+  id: 42,
+  status: 'CONFIRMED',
+  totalAmount: 72000,
+  shippingAddress: '12 Lê Lợi, Q1',
+  paymentMethod: 'MOMO',
+  items: [
+    { id: 1, mangaTitle: 'Đảo Hải Tặc', quantity: 2, unitPrice: 25000, subtotal: 50000 },
+    { id: 2, mangaTitle: 'Naruto', quantity: 1, unitPrice: 22000, subtotal: 22000 },
+  ],
+}
+const empty = { id: 1, items: [], subTotal: 0 }
+
+async function fillForm(text = '12 Lê Lợi, Q1', payment = 'MoMo') {
+  await screen.findByRole('complementary', { name: 'Order summary' })
+  await userEvent.type(address(), text)
+  await userEvent.click(method(payment))
+}
+
+describe('Placing the order', () => {
+  beforeEach(() => {
+    signInAs(customer)
+    getCart.mockResolvedValue(full)
+  })
+
+  it('places the order once and shows the confirmation', async () => {
+    let resolve
+    placeOrder.mockReturnValue(new Promise((r) => { resolve = r }))
+    renderApp('/checkout')
+    await fillForm('  12 Lê Lợi, Q1  ')
+    await userEvent.click(placeButton())
+    const pendingButton = screen.getByRole('button', { name: 'Placing order…' })
+    expect(pendingButton.disabled).toBe(true)
+    await userEvent.click(pendingButton)
+    expect(placeOrder).toHaveBeenCalledTimes(1)
+    expect(placeOrder).toHaveBeenCalledWith({ shippingAddress: '12 Lê Lợi, Q1', paymentMethod: 'MOMO' })
+
+    const calls = getCart.mock.calls.length
+    getCart.mockResolvedValue(empty) // the backend cleared the cart on pay
+    resolve(confirmedOrder)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Order confirmed' })).toBeTruthy()
+    expect(screen.getByText('Order #42 confirmed')).toBeTruthy()
+    expect(screen.getByText('Đảo Hải Tặc × 2')).toBeTruthy()
+    expect(screen.getByText('50.000 ₫')).toBeTruthy()
+    expect(screen.getByText('72.000 ₫')).toBeTruthy()
+    expect(screen.getByText('12 Lê Lợi, Q1')).toBeTruthy()
+    expect(screen.getByText('MoMo')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Back to catalog' }).getAttribute('href')).toBe('/')
+    await waitFor(() => expect(getCart.mock.calls.length).toBeGreaterThan(calls))
+    // The refreshed (now empty) cart must not replace the confirmation.
+    expect(screen.queryByText('Your cart is empty.')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Place order' })).toBeNull()
+  })
+
+  it('reports a lost race and keeps the address', async () => {
+    placeOrder.mockRejectedValue(new ApiError(409, 'This flash sale item is out of stock.', 409))
+    renderApp('/checkout')
+    await fillForm()
+    const calls = getCart.mock.calls.length
+    await userEvent.click(placeButton())
+    const alert = await screen.findByRole('alert')
+    expect(within(alert).getByText("Couldn't place your order")).toBeTruthy()
+    expect(within(alert).getByText('This flash sale item is out of stock.')).toBeTruthy()
+    expect(within(alert).getByRole('link', { name: 'Back to cart' }).getAttribute('href')).toBe('/cart')
+    await waitFor(() => expect(getCart.mock.calls.length).toBeGreaterThan(calls))
+    expect(address().value).toBe('12 Lê Lợi, Q1')
+    expect(method('MoMo').getAttribute('aria-pressed')).toBe('true')
+    expect(placeButton().disabled).toBe(false)
+  })
+
+  it('keeps the error when the refreshed cart comes back empty', async () => {
+    placeOrder.mockRejectedValue(new ApiError(410, 'This cart has expired items.', 410))
+    renderApp('/checkout')
+    await fillForm()
+    getCart.mockResolvedValue(empty) // the backend dropped the expired items
+    await userEvent.click(placeButton())
+    expect(await screen.findByText('Your cart is empty.')).toBeTruthy()
+    const alert = screen.getByRole('alert')
+    expect(within(alert).getByText('This cart has expired items.')).toBeTruthy()
+  })
+
+  it('hides the old error while retrying, then confirms', async () => {
+    let resolve
+    placeOrder
+      .mockRejectedValueOnce(new ApiError(0, "Can't reach the server."))
+      .mockReturnValueOnce(new Promise((r) => { resolve = r }))
+    renderApp('/checkout')
+    await fillForm()
+    await userEvent.click(placeButton())
+    expect(await screen.findByText("Can't reach the server.")).toBeTruthy()
+    await userEvent.click(placeButton())
+    expect(screen.getByRole('button', { name: 'Placing order…' })).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    resolve(confirmedOrder)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Order confirmed' })).toBeTruthy()
+  })
+})
+

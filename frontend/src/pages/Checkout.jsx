@@ -1,11 +1,11 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import PageTitle from '../components/PageTitle.jsx'
 import Button from '../components/Button.jsx'
 import Field from '../components/Field.jsx'
 import Notice from '../components/Notice.jsx'
 import { useCart } from '../cart/CartContext.jsx'
 import { formatPrice } from '../lib/format.js'
-import { PAYMENT_METHODS } from '../lib/order.js'
+import { PAYMENT_METHODS, placeOrder } from '../lib/order.js'
 import { validateCheckout } from '../lib/validate.js'
 import shells from './Shells.module.css'
 import styles from './Checkout.module.css'
@@ -15,15 +15,36 @@ export default function Checkout() {
   const [values, setValues] = useState({ shippingAddress: '', paymentMethod: null })
   const [errors, setErrors] = useState({})
   const paymentErrorId = useId()
+  const [pending, setPending] = useState(false)
+  const [order, setOrder] = useState(null)
+  const [placeError, setPlaceError] = useState(null)
+  const inFlight = useRef(false)
 
   // Place order works from the server's cart, so show the latest one (expired reservations, other tabs).
   useEffect(() => { if (status === 'ready') refresh() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault()
+    if (inFlight.current) return
     const found = validateCheckout(values)
     setErrors(found)
+    if (Object.keys(found).length > 0) return
+    inFlight.current = true
+    setPending(true)
+    setPlaceError(null)
+    try {
+      setOrder(await placeOrder({ shippingAddress: values.shippingAddress.trim(), paymentMethod: values.paymentMethod }))
+    } catch (failure) {
+      // Lost races (sold out, sale ended, reservation expired) land here with the server's message.
+      setPlaceError(failure)
+    } finally {
+      inFlight.current = false
+      setPending(false)
+      refresh()
+    }
   }
+
+  if (order) return <Confirmation order={order} />
 
   let body
   if (!cart && status === 'error') {
@@ -65,7 +86,7 @@ export default function Checkout() {
             </div>
             {errors.paymentMethod && <p id={paymentErrorId} className={styles.error}>{errors.paymentMethod}</p>}
           </fieldset>
-          <Button type="submit" className={styles.place}>Place order</Button>
+          <Button type="submit" className={styles.place} disabled={pending}>{pending ? 'Placing order…' : 'Place order'}</Button>
         </form>
         <aside className={shells.summary} aria-label="Order summary">
           <h2 className="condensed">Order summary</h2>
@@ -88,7 +109,42 @@ export default function Checkout() {
   return (
     <>
       <PageTitle>Checkout</PageTitle>
-      <div className={`page ${shells.body}`}>{body}</div>
+      <div className={`page ${shells.body}`}>
+        {placeError && (
+          <Notice tone="error" title="Couldn't place your order" action={<Button to="/cart" variant="secondary">Back to cart</Button>}>
+            {placeError.message}
+          </Notice>
+        )}
+        {body}
+      </div>
+    </>
+  )
+}
+
+function Confirmation({ order }) {
+  const payment = PAYMENT_METHODS.find((method) => method.value === order.paymentMethod)?.label ?? order.paymentMethod
+  return (
+    <>
+      <PageTitle>Order confirmed</PageTitle>
+      <div className={`page ${shells.body}`}>
+        <Notice title={`Order #${order.id} confirmed`} action={<Button to="/">Back to catalog</Button>} />
+        <dl className={styles.receipt}>
+          <dt>Items</dt>
+          <dd>
+            <ul className={styles.lines}>
+              {order.items.map((item) => (
+                <li key={item.id} className={styles.line}>
+                  <span className={styles.lineTitle}>{`${item.mangaTitle} × ${item.quantity}`}</span>
+                  <span className={styles.amount}>{formatPrice(item.subtotal)}</span>
+                </li>
+              ))}
+            </ul>
+          </dd>
+          <dt>Total</dt><dd className={styles.amount}>{formatPrice(order.totalAmount)}</dd>
+          <dt>Ship to</dt><dd className={styles.lineTitle}>{order.shippingAddress}</dd>
+          <dt>Payment</dt><dd>{payment}</dd>
+        </dl>
+      </div>
     </>
   )
 }

@@ -13,9 +13,15 @@
 .lineTitle { min-width: 0; overflow-wrap: anywhere; }
 .amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
+.receipt { display: grid; grid-template-columns: 10rem minmax(0, 1fr); max-width: 40rem; margin: 0; border-top: var(--rule); }
+.receipt dt, .receipt dd { margin: 0; padding: var(--s2) 0; border-bottom: var(--rule-thin); }
+.receipt dt { font-weight: 600; }
+
 @media (max-width: 767px) {
   .layout { grid-template-columns: 1fr; }
   .options { grid-template-columns: 1fr; }
   .options .option + .option { border-left: var(--rule); border-top: 0; }
   .place { justify-self: stretch; }
+  .receipt { grid-template-columns: 1fr; }
+  .receipt dt { padding-bottom: 0; border-bottom: 0; }
 }
