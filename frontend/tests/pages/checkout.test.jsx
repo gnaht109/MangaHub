@@ -135,7 +135,8 @@ const empty = { id: 1, items: [], subTotal: 0 }
 
 async function fillForm(text = '12 Lê Lợi, Q1', payment = 'MoMo') {
   await screen.findByRole('complementary', { name: 'Order summary' })
-  await userEvent.type(address(), text)
+  await userEvent.click(address())
+  await userEvent.paste(text)
   await userEvent.click(method(payment))
 }
 
