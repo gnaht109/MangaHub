@@ -73,7 +73,7 @@ function Order({ order, open }) {
       <details className={styles.order} open={open}>
         <summary className={styles.summary}>
           {/* Spaces between the parts so screen readers don't run them together; the grid ignores them. */}
-          <span className={cx('condensed', styles.number)}>Order #{order.id}</span>{' '}
+          <span className={cx('condensed', styles.number)}><span className={styles.marker} data-marker aria-hidden="true" />Order #{order.id}</span>{' '}
           <span className={styles.date}>{formatDate(order.orderDate)}</span>{' '}
           <span className={cx(styles.status, styles[order.status])}>{STATUS_LABELS[order.status] ?? order.status}</span>{' '}
           <span className={styles.total}>{formatPrice(order.totalAmount)}</span>

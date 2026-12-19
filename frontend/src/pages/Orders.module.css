@@ -11,6 +11,20 @@
 }
 .summary:hover .number { text-decoration: underline; text-underline-offset: 0.2em; }
 .number { font-size: var(--fs-h3); font-weight: 700; }
+/* The native triangle goes away once summary is a grid: draw a chevron that turns when the order opens. */
+.summary { list-style: none; }
+.summary::-webkit-details-marker { display: none; }
+.marker {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.5em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-0.15em) rotate(-45deg);
+}
+.order[open] .marker { transform: translateY(-0.3em) rotate(45deg); }
+@media (prefers-reduced-motion: no-preference) { .marker { transition: transform 120ms ease-out; } }
 .date { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .status { font-weight: 600; }
 .PENDING { color: var(--sale); }

@@ -68,6 +68,18 @@ describe('My orders page', () => {
     expect(field(42, 'Payment').textContent).toBe('MoMo')
   })
 
+  it('marks every summary as something that opens', async () => {
+    renderApp('/orders')
+    await screen.findByText('Order #42')
+    // <summary> loses its native triangle once styled as a grid, so each row draws its own, hidden from readers.
+    for (const summary of summaries()) {
+      const marker = summary.querySelector('[data-marker]')
+      expect(marker).toBeTruthy()
+      expect(marker.getAttribute('aria-hidden')).toBe('true')
+      expect(marker.textContent).toBe('')
+    }
+  })
+
   it('shows — for the address and payment of an unpaid order', async () => {
     renderApp('/orders')
     await screen.findByText('Order #40')
