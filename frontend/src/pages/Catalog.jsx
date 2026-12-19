@@ -19,7 +19,7 @@ function countLabel(count, query) {
 }
 
 export default function Catalog() {
-  const { user, isAdmin } = useAuth()
+  const { isAdmin } = useAuth()
   const [params, setParams] = useSearchParams()
   const query = (params.get('q') ?? '').trim()
   const [draft, setDraft] = useState(query)
@@ -57,7 +57,6 @@ export default function Catalog() {
   }
 
   const visible = filterManga(state.items, query)
-  const needsSignIn = state.status === 'error' && !user && [401, 403].includes(state.error.status)
 
   return (
     <>
@@ -92,13 +91,7 @@ export default function Catalog() {
 
         {state.status === 'loading' && <ShelfSkeleton count={5} />}
 
-        {needsSignIn && (
-          <Notice title="Sign in to browse the catalog" action={<Button to="/login?next=%2F">Sign in to browse</Button>}>
-            The catalog is only open to members right now.
-          </Notice>
-        )}
-
-        {state.status === 'error' && !needsSignIn && (
+        {state.status === 'error' && (
           <Notice tone="error" title="Couldn't load the catalog" action={<Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>Try again</Button>}>
             {state.error.message}
           </Notice>

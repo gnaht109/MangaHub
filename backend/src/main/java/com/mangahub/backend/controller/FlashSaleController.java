@@ -54,13 +54,13 @@ public class FlashSaleController {
                         .build();
     }
 
-    // @GetMapping("/{id}")
-    // ApiResponse<FlashSaleResponse> getFlashSaleById(@PathVariable("id") Long id) {
-    //     FlashSaleResponse flashSale = flashSaleService.getById(id);
-    //     return ApiResponse.<FlashSaleResponse>builder()
-    //                     .data(flashSale)
-    //                     .build();
-    // }
+    @GetMapping("/{id}")
+    ApiResponse<FlashSaleResponse> getFlashSaleById(@PathVariable("id") Long id) {
+        FlashSaleResponse flashSale = flashSaleService.getById(id);
+        return ApiResponse.<FlashSaleResponse>builder()
+                        .data(flashSale)
+                        .build();
+    }
 
     @PostMapping
     public ApiResponse<FlashSaleResponse> createFlashSale(@Valid @RequestBody FlashSaleCreateRequest request) {

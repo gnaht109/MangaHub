@@ -62,7 +62,7 @@ public class CartService {
 
         // Everyone adding THIS item now takes turns here.
         FlashSaleItem flashSaleItem = flashSaleItemRepository.findByIdForUpdate(request.getFlashSaleItemId())
-                .orElseThrow(() -> new AppException(ErrorCode.FLASH_SALE_NOT_FOUND));
+                .orElseThrow(() -> new AppException(ErrorCode.FLASH_SALE_ITEM_NOT_FOUND));
 
         Cart cart = findOrCreateCart(userId);
 
@@ -122,11 +122,19 @@ public class CartService {
         LocalDateTime now = LocalDateTime.now();
 
        // removes expired cart items when a user updates a cart item's quantity
-        cart.getItems().removeIf(i -> i.getReservedUntil() != null && i.getReservedUntil().isBefore(now));
+        boolean isExpired = cart.getItems().removeIf(i -> i.getReservedUntil() != null && i.getReservedUntil().isBefore(now));
 
-        CartItem item = cart.findItemById(cartItemId)
-            .orElseThrow(() -> new AppException(ErrorCode.CART_ITEM_NOT_FOUND));
-        
+        CartItem item = cart.findItemById(cartItemId).orElse(null);
+
+        if(item == null) {
+            if(isExpired) {
+                // if item was removed, save to database so that removal isn't rolled back when throwing
+                cartRepository.saveAndFlush(cart);
+                throw new AppException(ErrorCode.CART_RESERVATION_EXPIRED);
+            }
+            throw new AppException(ErrorCode.CART_ITEM_NOT_FOUND);
+        }
+
         if (quantity == 0) {
             cart.removeItemById(cartItemId);
             return cartMapper.toCartResponse(cart);

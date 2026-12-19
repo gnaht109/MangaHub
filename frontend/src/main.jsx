@@ -6,7 +6,6 @@ import './styles/tokens.css'
 import './styles/base.css'
 import { AuthProvider } from './auth/AuthContext.jsx'
 import { CartProvider } from './cart/CartContext.jsx'
-import ErrorBoundary from './components/ErrorBoundary.jsx'
 import AppRoutes from './routes.jsx'
 
 createRoot(document.getElementById('root')).render(
@@ -14,9 +13,7 @@ createRoot(document.getElementById('root')).render(
     <AuthProvider>
       <CartProvider>
         <BrowserRouter>
-          <ErrorBoundary>
-            <AppRoutes />
-          </ErrorBoundary>
+          <AppRoutes />
         </BrowserRouter>
       </CartProvider>
     </AuthProvider>

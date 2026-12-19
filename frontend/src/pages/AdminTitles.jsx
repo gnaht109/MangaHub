@@ -26,6 +26,8 @@ export default function AdminTitles() {
       <div className={`page ${styles.body}`}>
         <div className={styles.toolbar}>
           <Button to="/admin/titles/new">Add title</Button>
+          <Button to="/admin/flash-sales/new" variant="secondary">New flash sale</Button>
+          <Button to="/admin/flash-sales" variant="secondary">Flash sales</Button>
         </div>
         {state.status === 'loading' && <p role="status">Loading titles…</p>}
         {state.status === 'error' && (
@@ -37,7 +39,7 @@ export default function AdminTitles() {
         {state.status === 'ready' && state.items.length > 0 && (
           <table className={styles.table}>
             <thead>
-              <tr><th scope="col">Title</th><th scope="col">Author</th><th scope="col" className={styles.num}>Price</th><th scope="col"><span className="visually-hidden">Store page</span></th></tr>
+              <tr><th scope="col">Title</th><th scope="col">Author</th><th scope="col" className={styles.num}>Price</th><th scope="col"><span className="visually-hidden">Store page</span></th><th scope="col"><span className="visually-hidden">Edit title</span></th></tr>
             </thead>
             <tbody>
               {state.items.map((manga) => (
@@ -46,6 +48,7 @@ export default function AdminTitles() {
                   <td>{manga.author}</td>
                   <td className={styles.num}>{formatPrice(manga.basePrice)}</td>
                   <td><Link to={`/manga/${manga.id}`}>View</Link></td>
+                  <td><Link to={`/admin/titles/${manga.id}`}>Edit</Link></td>
                 </tr>
               ))}
             </tbody>

@@ -1,0 +1,275 @@
+[
+  {
+    "title": "Devil's Line Vol. 1",
+    "author": "Ryo Hanada",
+    "description": "Ankaira, a half-demon graduate student, becomes entangled with a vampire who refuses to drink human blood.",
+    "basePrice": 145000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182393/devil_s-line-volume-1.jpg"
+  },
+  {
+    "title": "Delicious in Dungeon Vol. 1",
+    "author": "Ryoko Kui",
+    "description": "Laios leads a party into a dungeon to rescue his sister while cooking and eating the monsters along the way.",
+    "basePrice": 165000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182393/delicious-in-dungeon-volume-1.jpg"
+  },
+  {
+    "title": "Vagabond Vol. 1",
+    "author": "Takehiko Inoue",
+    "description": "Shinmen Takezo embarks on a perilous journey of self-discovery to become the legendary swordsman Miyamoto Musashi.",
+    "basePrice": 240000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182393/vagabond-volume-1.jpg"
+  },
+  {
+    "title": "You and I Are Polar Opposites Vol. 1",
+    "author": "Kocha Agasawa",
+    "description": "A loud, energetic girl falls for a quiet, introspective boy in high school.",
+    "basePrice": 120000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182393/you-and-i-are-polar-opposite-volume-1.jpg"
+  },
+  {
+    "title": "Vinland Saga Vol. 1",
+    "author": "Makoto Yukimura",
+    "description": "Young Thorfinn seeks revenge against his father's killer in Viking-era Europe.",
+    "basePrice": 220000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182393/vinland-saga-volume-1.jpg"
+  },
+  {
+    "title": "Your Lie in April Vol. 1",
+    "author": "Naoshi Arakawa",
+    "description": "A former piano prodigy who can no longer hear his own music meets a free-spirited violinist who changes his world.",
+    "basePrice": 135000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182393/your-lie-in-april-volume-1.jpg"
+  },
+  {
+    "title": "Fairy Tail Vol. 1",
+    "author": "Hiro Mashima",
+    "description": "Fire dragon slayer Natsu Dragneel and celestial mage Lucy Heartfilia team up in the chaotic Fairy Tail guild.",
+    "basePrice": 110000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182393/fairy-tail-volume-1.jpg"
+  },
+  {
+    "title": "Dragon Ball Vol. 1",
+    "author": "Akira Toriyama",
+    "description": "Tail-bearing martial artist Son Goku meets Bulma and sets off to gather the seven Dragon Balls.",
+    "basePrice": 105000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182393/dragon-ball-volume-1.jpg"
+  },
+  {
+    "title": "Three Days of Happiness Vol. 1",
+    "author": "Sugaru Miaki",
+    "description": "A penniless young man sells his remaining lifespan at a mysterious shop and reevaluates what his life is worth.",
+    "basePrice": 160000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182392/three-days-of-happiness-volume-1.jpg"
+  },
+  {
+    "title": "Chainsaw Man Vol. 1",
+    "author": "Tatsuki Fujimoto",
+    "description": "Denji merges with his chainsaw devil dog Pochita and becomes a devil hunter for Public Safety.",
+    "basePrice": 125000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182392/chainsaw-man-volume-1.jpg"
+  },
+  {
+    "title": "The Seven Deadly Sins Vol. 14",
+    "author": "Nakaba Suzuki",
+    "description": "Meliodas and the remaining Seven Deadly Sins fight to reclaim the Kingdom of Liones and confront ancient threats.",
+    "basePrice": 115000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182392/the-seven-deadly-sins-volume-14.jpg"
+  },
+  {
+    "title": "Death Note Vol. 1",
+    "author": "Tsugumi Ohba",
+    "description": "High school genius Light Yagami discovers a supernatural notebook that kills anyone whose name is written inside.",
+    "basePrice": 120000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182392/death-note-volume-1.jpg"
+  },
+  {
+    "title": "The Apothecary Diaries Vol. 15",
+    "author": "Natsu Hyuuga",
+    "description": "Maomao navigates palace intrigue, poison mysteries, and court politics in the imperial rear palace.",
+    "basePrice": 155000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182392/the-apothecary-diaries-volume-15.jpg"
+  },
+  {
+    "title": "Dandadan Vol. 1",
+    "author": "Yoshinobu Tatsu",
+    "description": "Momo believes in ghosts and Okarun believes in aliens as they get pulled into bizarre supernatural battles.",
+    "basePrice": 130000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182392/dandadan-volume-1.jpg"
+  },
+  {
+    "title": "Spy x Family Vol. 1",
+    "author": "Tatsuya Endo",
+    "description": "A master spy forms a fake family with an assassin and a telepathic child to complete a high-stakes mission.",
+    "basePrice": 115000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182392/spy-x-family-volume-1.jpg"
+  },
+  {
+    "title": "One-Punch Man Vol. 1",
+    "author": "ONE",
+    "description": "Saitama has trained so hard he can defeat any enemy with a single punch, leaving him searching for a worthy opponent.",
+    "basePrice": 110000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182391/one-punch-man-volume-1.jpg"
+  },
+  {
+    "title": "One Piece Vol. 100",
+    "author": "Eiichiro Oda",
+    "description": "The raid on Onigashima reaches its climactic turning point as the Straw Hat crew clashes with Kaido's forces.",
+    "basePrice": 125000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182391/one-piece-volume-100.webp"
+  },
+  {
+    "title": "Berserk Vol. 1",
+    "author": "Kentaro Miura",
+    "description": "Guts, the Black Swordsman, hunts apostles in a dark fantasy world driven by vengeance and fate.",
+    "basePrice": 195000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182391/berserk-volume-1.jpg"
+  },
+  {
+    "title": "One Piece Vol. 1",
+    "author": "Eiichiro Oda",
+    "description": "Monkey D. Luffy sets sail with his crew to find the legendary treasure One Piece and become King of the Pirates.",
+    "basePrice": 105000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182391/one-piece-volume-1.jpg"
+  },
+  {
+    "title": "Boruto: Two Blue Vortex Vol. 9",
+    "author": "Masashi Kishimoto",
+    "description": "Boruto returns as a rogue shinobi after the timeskip to confront new threats reshaping the shinobi world.",
+    "basePrice": 120000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182391/boruto-two-blue-vortex-volume-9.jpg"
+  },
+  {
+    "title": "Slam Dunk Vol. 1",
+    "author": "Takehiko Inoue",
+    "description": "Delinquent Hanamichi Sakuragi joins the Shohoku high school basketball team to impress a girl and discovers his talent.",
+    "basePrice": 130000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182391/slam-dunk-volume-1.jpg"
+  },
+  {
+    "title": "Parasyte Vol. 1",
+    "author": "Hitoshi Iwaaki",
+    "description": "Alien parasites invade Earth and take over human brains, while Shinichi Izumi shares his body with one named Migi.",
+    "basePrice": 145000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182391/parasyte-volume-1.jpg"
+  },
+  {
+    "title": "Mob Psycho 100 Vol. 1",
+    "author": "ONE",
+    "description": "Shigeo 'Mob' Kageyama is an unassuming middle schooler with immense psychic powers trying to live a normal life.",
+    "basePrice": 130000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182390/mob-psycho-100-volume-1.jpg"
+  },
+  {
+    "title": "My Dress-Up Darling Vol. 1",
+    "author": "Shinichi Fukuda",
+    "description": "Hina doll artisan Wakana Gojo crosses paths with outgoing classmate Marin Kitagawa, who wants help making cosplay outfits.",
+    "basePrice": 165000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182390/my-dress-up-darling-volume-1.jpg"
+  },
+  {
+    "title": "Mysterious Girlfriend X Vol. 1",
+    "author": "Riichi Ueshiba",
+    "description": "Akira Tsubaki forms an unusual bond with transfer student Mikoto Urabe in a quirky romantic drama.",
+    "basePrice": 140000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182390/mysterious-girlfriend-volume-1.jpg"
+  },
+  {
+    "title": "Noragami: Stray God Vol. 16",
+    "author": "Adachitoka",
+    "description": "Yato, Hiyori, and Yukine face escalating clashes among gods, phantoms, and secrets from Yato's past.",
+    "basePrice": 115000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182390/noragami-stray-god-volume-16.jpg"
+  },
+  {
+    "title": "Kagurabachi Vol. 3",
+    "author": "Takeru Hokazono",
+    "description": "Chihiro Rokuhira wields Enten and continues his relentless hunt for the enchanted blades taken from his father.",
+    "basePrice": 130000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182390/kagurabachi-volume-3.jpg"
+  },
+  {
+    "title": "Ichi the Witch Vol. 1",
+    "author": "Osamu Nishi",
+    "description": "In a world where witches hunt magical beasts, a wild boy from the woods defies tradition as the first male witch hunter.",
+    "basePrice": 125000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182389/ichi-the-witch-volume-1.jpg"
+  },
+  {
+    "title": "Bloom Into You Vol. 1",
+    "author": "Nio Nakatani",
+    "description": "Yuu Koito struggles to understand romance until she meets student council member Touko Nanami.",
+    "basePrice": 145000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182389/bloom-into-you-volume-1.jpg"
+  },
+  {
+    "title": "JoJo's Bizarre Adventure Part 7: Steel Ball Run Vol. 1",
+    "author": "Hirohiko Araki",
+    "description": "Riders race across 19th-century North America in the grueling Steel Ball Run tournament.",
+    "basePrice": 250000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182389/jojo-bizarre-adventure-part-7-steel-ball-run-volume-1.jpg"
+  },
+  {
+    "title": "Attack on Titan Vol. 1",
+    "author": "Hajime Isayama",
+    "description": "Humanity lives behind giant walls to survive man-eating Titans until a colossal breach shatters their peace.",
+    "basePrice": 115000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182389/attack-on-titan-volume-1.jpg"
+  },
+  {
+    "title": "Blue Lock Vol. 1",
+    "author": "Muneyuki Kaneshiro",
+    "description": "Three hundred high school strikers enter the intense Blue Lock facility to compete for the spot of Japan's top striker.",
+    "basePrice": 135000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182389/blue-lock-volume-1.jpg"
+  },
+  {
+    "title": "Haikyu!! Vol. 1",
+    "author": "Haruichi Furudate",
+    "description": "Short-statured Shoyo Hinata pursues volleyball greatness with Karasuno High alongside setter Tobio Kageyama.",
+    "basePrice": 100000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182389/haikyu-volume-1.jpg"
+  },
+  {
+    "title": "Fire Force Vol. 1",
+    "author": "Atsushi Ohkubo",
+    "description": "Shinra Kusakabe joins Special Fire Force Company 8 to investigate spontaneous human combustion and save victims.",
+    "basePrice": 115000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182388/fire-force-volume-1.jpg"
+  },
+  {
+    "title": "Ao Ashi Vol. 1",
+    "author": "Yugo Kobayashi",
+    "description": "Passionate youth soccer player Ashito Aoi earns a tryout with a top J-League youth club.",
+    "basePrice": 135000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182388/ao-ashi-volume-1.jpg"
+  },
+  {
+    "title": "Fullmetal Alchemist Vol. 1",
+    "author": "Hiromu Arakawa",
+    "description": "Brothers Edward and Alphonse Elric search for the Philosopher's Stone to restore their bodies after a failed alchemy ritual.",
+    "basePrice": 120000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182388/fullmetal-alchemist-volume-1.jpg"
+  },
+  {
+    "title": "GTO: Great Teacher Onizuka Vol. 1",
+    "author": "Tohru Fujisawa",
+    "description": "Former biker gang leader Eikichi Onizuka becomes a high school teacher determined to connect with his troubled class.",
+    "basePrice": 150000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182388/gto-great-teacher-onizuka-volume-1.jpg"
+  },
+  {
+    "title": "Assassination Classroom Vol. 1",
+    "author": "Yusei Matsui",
+    "description": "Class 3-E must assassinate their octopus-like alien teacher before he destroys Earth at the end of the school year.",
+    "basePrice": 110000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182388/assassination-classroom-volume-1.webp"
+  },
+  {
+    "title": "A Silent Voice Vol. 1",
+    "author": "Yoshitoki Oima",
+    "description": "A former bully seeks redemption and connection with a deaf classmate he once mistreated in elementary school.",
+    "basePrice": 125000,
+    "imageUrl": "https://res.cloudinary.com/dpkigicrg/image/upload/v1797182388/a-silent-voice-volume-1.jpg"
+  }
+]

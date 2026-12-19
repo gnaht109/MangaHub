@@ -22,5 +22,6 @@ public class MangaResponse implements Serializable {
     String title;
     String author;
     String description;
+    String imageUrl;
     BigDecimal basePrice;
 }
