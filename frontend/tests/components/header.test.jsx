@@ -1,5 +1,5 @@
 import { describe, it, beforeEach, expect, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderApp } from '../support/render.jsx'
 import { listManga } from '../../src/lib/manga.js'
@@ -19,6 +19,7 @@ describe('Header and layout', () => {
     expect(nav.textContent).toContain('Catalog')
     expect(nav.textContent).toContain('Flash Sale')
     expect(screen.queryByRole('link', { name: /^Cart/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Orders' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull()
   })
@@ -56,10 +57,20 @@ describe('Header and layout', () => {
     expect(screen.getByRole('link', { name: 'Cart' })).toBeTruthy()
   })
 
-  it('hides the Cart link for admins', () => {
+  it('hides the Cart and Orders links for admins', () => {
     signInAs(admin)
     renderApp('/nowhere')
     expect(screen.queryByRole('link', { name: /^Cart/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Orders' })).toBeNull()
+  })
+
+  it('shows Orders after Cart for customers', () => {
+    signInAs(customer)
+    renderApp('/nowhere')
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    const names = within(nav).getAllByRole('link').map((link) => link.textContent.replace(/\d+$/, ''))
+    expect(names).toEqual(['Catalog', 'Flash Sale', 'Cart', 'Orders'])
+    expect(within(nav).getByRole('link', { name: 'Orders' }).getAttribute('href')).toBe('/orders')
   })
 
   it('submits header search to the catalog query', async () => {
