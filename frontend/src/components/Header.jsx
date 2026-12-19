@@ -8,7 +8,9 @@ import styles from './Header.module.css'
 const NAV = [
   { to: '/', label: 'Catalog', end: true },
   { to: '/flash-sale', label: 'Flash Sale' },
-  { to: '/cart', label: 'Cart' },
+  // customerOnly: a signed-in shopper's own pages; guests and admins don't see them.
+  { to: '/cart', label: 'Cart', customerOnly: true },
+  { to: '/orders', label: 'Orders', customerOnly: true },
 ]
 
 const linkClass = ({ isActive }) => cx('condensed', styles.link, isActive && styles.active)
@@ -46,7 +48,7 @@ export default function Header() {
         <div id="site-menu" className={cx(styles.menu, open && styles.open)}>
           <nav aria-label="Main">
             <ul className={styles.nav}>
-              {NAV.filter((item) => item.to !== '/cart' || (user && !isAdmin)).map((item) => (
+              {NAV.filter((item) => !item.customerOnly || (user && !isAdmin)).map((item) => (
                 <li key={item.to}>
                   <NavLink to={item.to} end={item.end} className={linkClass} onClick={close}>{item.label}
                     {item.to === '/cart' && count > 0 && (

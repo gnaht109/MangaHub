@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { validateLogin, validateSignup, validateTitle, validateFlashSale, validateFlashSaleItem, validateCover, localToday } from '../../src/lib/validate.js'
+import { validateLogin, validateSignup, validateTitle, validateFlashSale, validateFlashSaleItem, validateCover, validateCheckout, localToday } from '../../src/lib/validate.js'
 import { formatPrice } from '../../src/lib/format.js'
 
 describe('validate', () => {
@@ -52,6 +52,15 @@ describe('validate', () => {
     expect(validateCover(file('image/avif', 10))).toBeNull()
     expect(validateCover(file('image/png', 1_048_577))).toBe('Cover must be 1 MB or smaller')
     expect(validateCover(file('image/gif', 10))).toBe('Use a JPEG, PNG, WebP or AVIF image')
+  })
+  it('checks the shipping address and payment method', () => {
+    expect(validateCheckout({ shippingAddress: '', paymentMethod: null })).toEqual({
+      shippingAddress: 'Shipping address is required', paymentMethod: 'Choose a payment method',
+    })
+    expect(validateCheckout({ shippingAddress: '   ', paymentMethod: 'COD' }).shippingAddress).toBe('Shipping address is required')
+    expect(validateCheckout({ shippingAddress: 'x'.repeat(256), paymentMethod: 'COD' }).shippingAddress).toBe('Address must be 255 characters or fewer')
+    expect(validateCheckout({ shippingAddress: ` ${'x'.repeat(255)} `, paymentMethod: 'MOMO' })).toEqual({})
+    expect(validateCheckout({ shippingAddress: 'A', paymentMethod: 'PAYPAL' }).paymentMethod).toBe('Choose a payment method')
   })
   it('checks flash sale fields', () => {
     const today = '2026-12-10'

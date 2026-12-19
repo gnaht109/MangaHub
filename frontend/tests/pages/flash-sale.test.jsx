@@ -48,6 +48,20 @@ describe('Flash Sale page', () => {
     expect(within(gone).queryByText(/left/)).toBeNull()
   })
 
+  it("shows each item's cover, and the title proof when it has none", async () => {
+    listManga.mockResolvedValue([{ ...sampleManga[0], imageUrl: 'https://res.cloudinary.com/demo/one-piece-1.jpg' }, sampleManga[1]])
+    listFlashSales.mockResolvedValue([sale({ items: [item('m1', 15000, 6), item('m2', 12000, 0)] })])
+    renderApp('/flash-sale')
+    const withCover = await screen.findByRole('link', { name: /Đảo Hải Tặc/ })
+    const img = withCover.querySelector('img')
+    expect(img.getAttribute('src')).toBe('https://res.cloudinary.com/demo/one-piece-1.jpg')
+    expect(img.getAttribute('alt')).toBe('') // the title below names the link
+    expect(within(withCover).getAllByText('Đảo Hải Tặc')).toHaveLength(1) // no title proof over the cover
+    const noCover = screen.getByRole('link', { name: /Naruto/ })
+    expect(noCover.querySelector('img')).toBeNull()
+    expect(within(noCover).getAllByText('Naruto')).toHaveLength(2) // proof on the jacket + title
+  })
+
   it('shows an upcoming sale and hides ended ones', async () => {
     listFlashSales.mockResolvedValue([
       sale({ id: 2, name: 'Winter drop', status: 'UPCOMING', startDate: '2026-11-03', endDate: '2026-11-05', items: [item('m3', 30000, 5)] }),

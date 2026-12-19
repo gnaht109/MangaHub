@@ -1,3 +1,4 @@
+import { PAYMENT_METHODS } from './order.js'
 import { formatPrice } from './format.js'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -77,5 +78,15 @@ export function validateFlashSaleItem({ mangaId, discountedPrice, stockQuantity 
   const qty = stockQuantity.trim()
   if (!/^\d+$/.test(qty)) errors.stockQuantity = 'Enter a whole number'
   else if (!saved && Number(qty) < 1) errors.stockQuantity = 'Quantity must be at least 1'
+  return errors
+}
+
+// shipping_address is VARCHAR(255); the backend only checks that it is not blank.
+export function validateCheckout({ shippingAddress, paymentMethod }) {
+  const errors = {}
+  const address = shippingAddress.trim()
+  if (!address) errors.shippingAddress = 'Shipping address is required'
+  else if (address.length > 255) errors.shippingAddress = 'Address must be 255 characters or fewer'
+  if (!PAYMENT_METHODS.some((method) => method.value === paymentMethod)) errors.paymentMethod = 'Choose a payment method'
   return errors
 }

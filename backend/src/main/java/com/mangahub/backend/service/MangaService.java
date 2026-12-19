@@ -92,19 +92,12 @@ public class MangaService {
         if(basePrice != null) {
             manga.setBasePrice(basePrice);
         }
-        boolean shouldClearDescription = Boolean.TRUE.equals(request.getClearDescription());
-        boolean shouldClearImageUrl = Boolean.TRUE.equals(request.getClearImageUrl());
-
-        if (shouldClearDescription) {
+        if(Boolean.TRUE.equals(request.getClearDescription())) {
             manga.setDescription(null);
         } else if (request.getDescription() != null) {
             manga.setDescription(description);
         }
-
-        if (image != null && !image.isEmpty()) {
-            String uploadedUrl = cloudinaryService.uploadMangaImage(image);
-            manga.setImageUrl(uploadedUrl);
-        } else if (shouldClearImageUrl) {
+        if(Boolean.TRUE.equals(request.getClearImageUrl())) {
             manga.setImageUrl(null);
         } else if (request.getImageUrl() != null && !request.getImageUrl().isBlank()) {
             manga.setImageUrl(request.getImageUrl().trim());
