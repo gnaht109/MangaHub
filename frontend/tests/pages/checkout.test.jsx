@@ -1,15 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { screen, within, waitFor } from '@testing-library/react'
+import { act, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderApp } from '../support/render.jsx'
 import { signInAs, customer } from '../support/fixtures.js'
 import { ApiError } from '../../src/lib/api.js'
 import { clearSession } from '../../src/lib/session.js'
 import { getCart } from '../../src/lib/cart.js'
-import { placeOrder, confirmedOrder } from '../../src/lib/order.js'
+import { placeOrder, confirmedOrder, getOrders } from '../../src/lib/order.js'
 
 vi.mock('../../src/lib/cart.js', () => ({ getCart: vi.fn(), addCartItem: vi.fn(), removeCartItem: vi.fn(), setCartItemQuantity: vi.fn() }))
-vi.mock('../../src/lib/order.js', async (importActual) => ({ ...(await importActual()), placeOrder: vi.fn(), confirmedOrder: vi.fn() }))
+vi.mock('../../src/lib/order.js', async (importActual) => ({ ...(await importActual()), placeOrder: vi.fn(), confirmedOrder: vi.fn(), getOrders: vi.fn() }))
 
 const item = (mangaId, title, quantity, unitPrice) => ({ id: `c-${mangaId}`, mangaId, title, quantity, unitPrice, lineTotal: quantity * unitPrice })
 const full = {
@@ -126,12 +126,24 @@ const placed = {
   totalAmount: 72000,
   shippingAddress: '12 Lê Lợi, Q1',
   paymentMethod: 'MOMO',
+  orderDate: '2026-12-19',
   items: [
     { id: 1, mangaTitle: 'Đảo Hải Tặc', quantity: 2, unitPrice: 25000, subtotal: 50000 },
     { id: 2, mangaTitle: 'Naruto', quantity: 1, unitPrice: 22000, subtotal: 22000 },
   ],
 }
 const empty = { id: 1, items: [], subTotal: 0 }
+
+// react-router commits navigations in a transition, after the render that triggered them:
+// let pending work settle before asserting that no navigation happened.
+const settle = () => act(() => new Promise((r) => setTimeout(r, 50)))
+
+// A confirmed order forwards to My orders, which announces it.
+async function landed() {
+  expect(await screen.findByRole('heading', { level: 1, name: 'My orders' })).toBeTruthy()
+  expect(screen.getByTestId('location').textContent).toBe('/orders')
+  expect(screen.getByText('Order #42 confirmed')).toBeTruthy()
+}
 
 async function fillForm(text = '12 Lê Lợi, Q1', payment = 'MoMo') {
   await screen.findByRole('complementary', { name: 'Order summary' })
@@ -144,9 +156,10 @@ describe('Placing the order', () => {
   beforeEach(() => {
     signInAs(customer)
     getCart.mockResolvedValue(full)
+    getOrders.mockResolvedValue([placed])
   })
 
-  it('places the order once and shows the confirmation', async () => {
+  it('places the order once and forwards to My orders', async () => {
     let resolve
     placeOrder.mockReturnValue(new Promise((r) => { resolve = r }))
     renderApp('/checkout')
@@ -161,16 +174,12 @@ describe('Placing the order', () => {
     const calls = getCart.mock.calls.length
     getCart.mockResolvedValue(empty) // the backend cleared the cart on pay
     resolve(placed)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Order confirmed' })).toBeTruthy()
-    expect(screen.getByText('Order #42 confirmed')).toBeTruthy()
-    expect(screen.getByText('Đảo Hải Tặc × 2')).toBeTruthy()
-    expect(screen.getByText('50.000 ₫')).toBeTruthy()
-    expect(screen.getByText('72.000 ₫')).toBeTruthy()
-    expect(screen.getByText('12 Lê Lợi, Q1')).toBeTruthy()
-    expect(screen.getByText('MoMo')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Back to catalog' }).getAttribute('href')).toBe('/')
-    await waitFor(() => expect(getCart.mock.calls.length).toBeGreaterThan(calls))
-    // The refreshed (now empty) cart must not replace the confirmation.
+    await landed()
+    // The cart is reloaded exactly once for the run (the header count drops to 0).
+    await waitFor(() => expect(getCart.mock.calls.length).toBe(calls + 1))
+    await new Promise((r) => setTimeout(r, 50))
+    expect(getCart.mock.calls.length).toBe(calls + 1)
+    // Checkout is gone, so the emptied cart never shows there.
     expect(screen.queryByText('Your cart is empty.')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Place order' })).toBeNull()
   })
@@ -215,7 +224,37 @@ describe('Placing the order', () => {
     expect(screen.getByRole('button', { name: 'Placing order…' })).toBeTruthy()
     expect(screen.queryByRole('alert')).toBeNull()
     resolve(placed)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Order confirmed' })).toBeTruthy()
+    await landed()
+  })
+
+  it('does not forward after the buyer left mid-order', async () => {
+    let resolve
+    placeOrder.mockReturnValue(new Promise((r) => { resolve = r }))
+    renderApp('/checkout')
+    await fillForm()
+    await userEvent.click(placeButton())
+    await userEvent.click(screen.getByRole('link', { name: /^Cart/ }))
+    expect(screen.getByTestId('location').textContent).toBe('/cart')
+    const before = getCart.mock.calls.length
+    resolve(placed)
+    await waitFor(() => expect(getCart.mock.calls.length).toBeGreaterThan(before))
+    await settle()
+    expect(screen.getByTestId('location').textContent).toBe('/cart')
+    expect(getOrders).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['a lost race', () => new ApiError(409, 'This flash sale item is out of stock.', 409)],
+    ['an unanswered pay', () => Object.assign(new ApiError(0, "Can't reach the server."), { uncertain: true, orderId: 42 })],
+  ])('stays on checkout after %s', async (_, failure) => {
+    placeOrder.mockRejectedValue(failure())
+    renderApp('/checkout')
+    await fillForm()
+    await userEvent.click(placeButton())
+    await screen.findByRole('alert')
+    await settle()
+    expect(screen.getByTestId('location').textContent).toBe('/checkout')
+    expect(getOrders).not.toHaveBeenCalled()
   })
 })
 
@@ -225,6 +264,7 @@ describe('An uncertain order', () => {
   beforeEach(() => {
     signInAs(customer)
     getCart.mockResolvedValue(full)
+    getOrders.mockResolvedValue([placed])
   })
 
   it('says the outcome is unknown and finds the order on Check order', async () => {
@@ -239,7 +279,7 @@ describe('An uncertain order', () => {
     expect(within(alert).getByText(/Check it before you try again/)).toBeTruthy()
     await userEvent.click(within(alert).getByRole('button', { name: 'Check order' }))
     expect(confirmedOrder).toHaveBeenCalledWith(42)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Order confirmed' })).toBeTruthy()
+    await landed()
   })
 
   it('checks the earlier order before placing again', async () => {
@@ -250,7 +290,7 @@ describe('An uncertain order', () => {
     await userEvent.click(placeButton())
     await screen.findByRole('alert')
     await userEvent.click(placeButton())
-    expect(await screen.findByRole('heading', { level: 1, name: 'Order confirmed' })).toBeTruthy()
+    await landed()
     expect(placeOrder).toHaveBeenCalledTimes(1)
   })
 
@@ -264,16 +304,16 @@ describe('An uncertain order', () => {
     await userEvent.click(within(alert).getByRole('button', { name: 'Check order' }))
     expect(await screen.findByText("Order #42 isn't confirmed. You can place it again.")).toBeTruthy()
     await userEvent.click(placeButton())
-    expect(await screen.findByRole('heading', { level: 1, name: 'Order confirmed' })).toBeTruthy()
+    await landed()
     expect(placeOrder).toHaveBeenCalledTimes(2)
   })
 
-  it('moves focus to the confirmation heading', async () => {
+  it('moves focus to the My orders heading', async () => {
     placeOrder.mockResolvedValue(placed)
     renderApp('/checkout')
     await fillForm()
     await userEvent.click(placeButton())
-    const heading = await screen.findByRole('heading', { level: 1, name: 'Order confirmed' })
+    const heading = await screen.findByRole('heading', { level: 1, name: 'My orders' })
     expect(document.activeElement).toBe(heading)
   })
 })

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
 import PageTitle from '../components/PageTitle.jsx'
 import Button from '../components/Button.jsx'
 import Field from '../components/Field.jsx'
@@ -16,11 +17,17 @@ export default function Checkout() {
   const [errors, setErrors] = useState({})
   const paymentErrorId = useId()
   const [pending, setPending] = useState(false)
-  const [order, setOrder] = useState(null)
   const [placeError, setPlaceError] = useState(null)
   // Id of an order whose pay got no clear answer: check it before creating another.
   const [unsureId, setUnsureId] = useState(null)
   const inFlight = useRef(false)
+  const navigate = useNavigate()
+  // A run can outlive the page (the buyer navigated away): then it must not pull them to My orders.
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
 
   // Place order works from the server's cart, so show the latest one (expired reservations, other tabs).
   useEffect(() => { if (status === 'ready') refresh() }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -55,7 +62,9 @@ export default function Checkout() {
     setPending(true)
     setPlaceError(null)
     try {
-      setOrder(await attempt())
+      const order = await attempt()
+      // Forward at once: waiting for the cart reload would flash the emptied cart here first.
+      if (mounted.current) navigate('/orders', { replace: true, state: { placed: order.id } })
     } catch (failure) {
       // Lost races (sold out, sale ended, reservation expired) land here with the server's message.
       setPlaceError(failure)
@@ -66,8 +75,6 @@ export default function Checkout() {
       refresh()
     }
   }
-
-  if (order) return <Confirmation order={order} />
 
   let body
   if (!cart && status === 'error') {
@@ -144,34 +151,6 @@ export default function Checkout() {
           </Notice>
         )}
         {body}
-      </div>
-    </>
-  )
-}
-
-function Confirmation({ order }) {
-  const payment = PAYMENT_METHODS.find((method) => method.value === order.paymentMethod)?.label ?? order.paymentMethod
-  return (
-    <>
-      <PageTitle focusOnMount>Order confirmed</PageTitle>
-      <div className={`page ${shells.body}`}>
-        <Notice title={`Order #${order.id} confirmed`} action={<Button to="/">Back to catalog</Button>} />
-        <dl className={styles.receipt}>
-          <dt>Items</dt>
-          <dd>
-            <ul className={styles.lines}>
-              {order.items.map((item) => (
-                <li key={item.id} className={styles.line}>
-                  <span className={styles.lineTitle}>{`${item.mangaTitle} × ${item.quantity}`}</span>
-                  <span className={styles.amount}>{formatPrice(item.subtotal)}</span>
-                </li>
-              ))}
-            </ul>
-          </dd>
-          <dt>Total</dt><dd className={styles.amount}>{formatPrice(order.totalAmount)}</dd>
-          <dt>Ship to</dt><dd className={styles.lineTitle}>{order.shippingAddress}</dd>
-          <dt>Payment</dt><dd>{payment}</dd>
-        </dl>
       </div>
     </>
   )
