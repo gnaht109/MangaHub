@@ -11,6 +11,8 @@ export const checkout = () => request('/api/order/checkout', { method: 'POST' })
 // PENDING → CONFIRMED: the backend deducts stock atomically and clears the cart.
 export const payOrder = (id, { shippingAddress, paymentMethod }) =>
   request(`/api/order/${encodeURIComponent(id)}/pay`, { method: 'PATCH', body: { shippingAddress, paymentMethod } })
+// The signed-in customer's orders, every status.
+export const getOrders = () => request('/api/order')
 export const getOrder = (id) => request(`/api/order/${encodeURIComponent(id)}`)
 // The order when the server says it is CONFIRMED; null when it is not (or can't be read).
 export const confirmedOrder = (id) => getOrder(id).then((order) => (order?.status === 'CONFIRMED' ? order : null), () => null)

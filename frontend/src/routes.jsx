@@ -14,6 +14,7 @@ import AdminNewTitle from './pages/AdminNewTitle.jsx'
 import FlashSale from './pages/FlashSale.jsx'
 import Cart from './pages/Cart.jsx'
 import Checkout from './pages/Checkout.jsx'
+import Orders from './pages/Orders.jsx'
 
 export default function AppRoutes() {
   return (
@@ -33,6 +34,7 @@ export default function AppRoutes() {
         <Route path="flash-sale" element={<FlashSale />} />
         <Route path="cart" element={<RequireAuth><Cart /></RequireAuth>} />
         <Route path="checkout" element={<RequireAuth><Checkout /></RequireAuth>} />
+        <Route path="orders" element={<RequireAuth><Orders /></RequireAuth>} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

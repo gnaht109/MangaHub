@@ -1,0 +1,35 @@
+.list { display: grid; list-style: none; margin: 0; padding: 0; border-top: var(--rule); }
+.order { border-bottom: var(--rule); }
+
+.summary {
+  display: grid;
+  grid-template-columns: auto minmax(7rem, 1fr) auto minmax(8rem, auto);
+  align-items: baseline;
+  gap: var(--s2);
+  padding: var(--s2) 0;
+  cursor: pointer;
+}
+.summary:hover .number { text-decoration: underline; text-underline-offset: 0.2em; }
+.number { font-size: var(--fs-h3); font-weight: 700; }
+.date { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.status { font-weight: 600; }
+.PENDING { color: var(--sale); }
+.CANCELLED { color: var(--ink-soft); }
+.total { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.receipt { display: grid; grid-template-columns: 10rem minmax(0, 1fr); max-width: 40rem; margin: 0 0 var(--s3); border-top: var(--rule-thin); }
+.receipt dt, .receipt dd { margin: 0; padding: var(--s2) 0; border-bottom: var(--rule-thin); }
+.receipt dt { font-weight: 600; }
+.receipt > :nth-last-child(-n + 2) { border-bottom: 0; }
+.lines { display: grid; gap: var(--s1); list-style: none; margin: 0; padding: 0; }
+.line { display: flex; justify-content: space-between; gap: var(--s2); }
+.lineTitle { min-width: 0; overflow-wrap: anywhere; }
+.amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.address { white-space: pre-line; overflow-wrap: anywhere; }
+
+@media (max-width: 767px) {
+  .summary { grid-template-columns: 1fr auto; row-gap: var(--s1); }
+  .date { grid-row: 2; }
+  .status { grid-row: 2; text-align: right; }
+  .receipt { grid-template-columns: 6rem minmax(0, 1fr); }
+}

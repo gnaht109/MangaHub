@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { checkout, payOrder, getOrder, placeOrder, confirmedOrder, PAYMENT_METHODS } from '../../src/lib/order.js'
+import { checkout, payOrder, getOrder, getOrders, placeOrder, confirmedOrder, PAYMENT_METHODS } from '../../src/lib/order.js'
 import { ApiError } from '../../src/lib/api.js'
 
 const reply = (status, body) => async () => new Response(JSON.stringify(body), { status })
@@ -19,6 +19,13 @@ const confirmed = { id: 7, status: 'CONFIRMED' }
 
 describe('order api', () => {
   afterEach(() => vi.restoreAllMocks())
+
+  it('lists my orders', async () => {
+    const spy = queueFetch(ok([confirmed]))
+    expect(await getOrders()).toEqual([confirmed])
+    const [[url, init]] = spy.mock.calls
+    expect([url, init.method]).toEqual(['/api/order', 'GET'])
+  })
 
   it('calls the three order endpoints', async () => {
     const spy = queueFetch(ok(pending), ok(confirmed), ok(confirmed))
