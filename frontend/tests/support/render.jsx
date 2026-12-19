@@ -5,8 +5,8 @@ import { CartProvider } from '../../src/cart/CartContext.jsx'
 import AppRoutes from '../../src/routes.jsx'
 
 function LocationProbe() {
-  const { pathname, search } = useLocation()
-  return <p data-testid="location" hidden>{pathname + search}</p>
+  const { pathname, search, state } = useLocation()
+  return <p data-testid="location" data-state={JSON.stringify(state ?? null)} hidden>{pathname + search}</p>
 }
 
 export function renderApp(route = '/') {

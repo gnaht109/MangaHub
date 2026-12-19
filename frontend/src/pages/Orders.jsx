@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import PageTitle from '../components/PageTitle.jsx'
 import Button from '../components/Button.jsx'
 import Notice from '../components/Notice.jsx'
@@ -14,6 +15,15 @@ const paymentLabel = (value) => PAYMENT_METHODS.find((method) => method.value ==
 export default function Orders() {
   const [state, setState] = useState({ orders: null, error: null })
   const [attempt, setAttempt] = useState(0)
+  const location = useLocation()
+  const navigate = useNavigate()
+  // Checkout hands over the id of the order it just confirmed.
+  const [placed] = useState(() => location.state?.placed ?? null)
+
+  // One-shot: drop it from history so a reload or Back does not announce it again.
+  useEffect(() => {
+    if (location.state) navigate(location.pathname, { replace: true, state: null })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     let active = true
@@ -42,21 +52,25 @@ export default function Orders() {
   } else {
     // orderDate has no time, so same-day orders come back in no fixed order; ids follow placement.
     const newest = [...state.orders].sort((a, b) => b.id - a.id)
-    body = <ul className={styles.list}>{newest.map((order) => <Order key={order.id} order={order} />)}</ul>
+    body = <ul className={styles.list}>{newest.map((order) => <Order key={order.id} order={order} open={order.id === placed} />)}</ul>
   }
 
   return (
     <>
-      <PageTitle>My orders</PageTitle>
-      <div className={`page ${shells.body}`}>{body}</div>
+      <PageTitle focusOnMount={placed !== null}>My orders</PageTitle>
+      <div className={`page ${shells.body}`}>
+        {/* The order is confirmed whatever the list fetch does, so the notice never waits for it. */}
+        {placed !== null && <Notice title={`Order #${placed} confirmed`} />}
+        {body}
+      </div>
     </>
   )
 }
 
-function Order({ order }) {
+function Order({ order, open }) {
   return (
     <li>
-      <details className={styles.order}>
+      <details className={styles.order} open={open}>
         <summary className={styles.summary}>
           {/* Spaces between the parts so screen readers don't run them together; the grid ignores them. */}
           <span className={cx('condensed', styles.number)}>Order #{order.id}</span>{' '}

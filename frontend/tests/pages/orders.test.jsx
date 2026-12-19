@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderApp } from '../support/render.jsx'
 import { signInAs, customer } from '../support/fixtures.js'
@@ -113,5 +113,58 @@ describe('My orders page', () => {
     clearSession()
     renderApp('/orders')
     expect(screen.getByTestId('location').textContent).toBe('/login?next=%2Forders')
+  })
+})
+
+describe('My orders after a checkout', () => {
+  beforeEach(() => {
+    signInAs(customer)
+    getOrders.mockResolvedValue(orders)
+  })
+  const placedRoute = (placed) => ({ pathname: '/orders', state: { placed } })
+
+  it('announces the placed order and opens it', async () => {
+    renderApp(placedRoute(42))
+    expect(await screen.findByText('Order #42 confirmed')).toBeTruthy()
+    await screen.findByText('Order #42')
+    expect(detailsOf(42).open).toBe(true)
+    expect(detailsOf(41).open).toBe(false)
+    expect(detailsOf(40).open).toBe(false)
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'My orders' }))
+  })
+
+  it('drops the placed state so a reload shows no notice', async () => {
+    renderApp(placedRoute(42))
+    await waitFor(() => expect(screen.getByTestId('location').dataset.state).toBe('null'))
+    expect(screen.getByText('Order #42 confirmed')).toBeTruthy()
+    expect(screen.getByTestId('location').textContent).toBe('/orders')
+  })
+
+  it('shows the notice while the list loads', () => {
+    getOrders.mockReturnValue(new Promise(() => {}))
+    renderApp(placedRoute(42))
+    expect(screen.getByText('Order #42 confirmed')).toBeTruthy()
+    expect(screen.getByRole('status', { name: 'Loading your orders' })).toBeTruthy()
+  })
+
+  it('shows the notice when the list fails', async () => {
+    getOrders.mockRejectedValue(new ApiError(500, 'Boom'))
+    renderApp(placedRoute(42))
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(screen.getByText('Order #42 confirmed')).toBeTruthy()
+  })
+
+  it('opens nothing when the placed order is not in the list', async () => {
+    renderApp(placedRoute(99))
+    expect(await screen.findByText('Order #99 confirmed')).toBeTruthy()
+    await screen.findByText('Order #42')
+    expect(summaries().map((s) => s.closest('details').open)).toEqual([false, false, false])
+  })
+
+  it('shows no notice and keeps focus without placed state', async () => {
+    renderApp('/orders')
+    await screen.findByText('Order #42')
+    expect(screen.queryByText(/Order #\d+ confirmed/)).toBeNull()
+    expect(document.activeElement).toBe(document.body)
   })
 })
