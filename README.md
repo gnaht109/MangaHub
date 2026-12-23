@@ -118,6 +118,9 @@ npm run dev
 | `SPRING_DATASOURCE_URL`, `_USERNAME`, `_PASSWORD` | Database connection (non-Docker) |
 | `JWT_SECRET_KEY` | Signing key, at least 32 characters |
 | `JWT_EXPIRATION` | Token lifetime in ms (default 86400000) |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary name |
+| `CLOUDINARY_API_KEY` | Cloudinary key |
+| `CLOUDINARY_API_SECRET` | Cloudinary secret key |
 | `APP_ADMIN_EMAIL`, `APP_ADMIN_PASSWORD` | Admin account created at startup if both are set |
 | `SPRING_REDIS_HOST` | Redis host (default `localhost`) |
 | `APP_CACHE_ENABLED` | `false` disables caching (default `true`) |
